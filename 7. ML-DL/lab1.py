@@ -61,9 +61,9 @@ df = pd.read_csv(DATA / "apartments.csv")
 # print("\nDescribe table:")
 # print(df.describe())
 
-# cheapest = df["price_kr"].min()
-# most_expensive = df["price_kr"].max()
-# average_price = df["price_kr"].mean()
+cheapest = df["price_kr"].min()
+most_expensive = df["price_kr"].max()
+average_price = df["price_kr"].mean()
 
 # print(f"\nCheapest price: {cheapest:,.0f} kr")
 # print(f"Most expensive price: {most_expensive:,.0f} kr")
@@ -96,19 +96,19 @@ df = pd.read_csv(DATA / "apartments.csv")
 # Expected: Centrum, about 3 410 000 kr. Sävja is the cheapest.
 #--------------------------------------------------------------
 
-# avg_price_by_district = (
-#     df.groupby("district")["price_kr"]
-#     .mean()
-#     .sort_values(ascending=False)
-# )
+avg_price_by_district = (
+    df.groupby("district")["price_kr"]
+    .mean()
+    .sort_values(ascending=False)
+)
 
 # print("\nAverage price by district (descending):")
 # print(avg_price_by_district.round(0))
 
-# highest_district = avg_price_by_district.index[0]
-# highest_avg = avg_price_by_district.iloc[0]
-# cheapest_district = avg_price_by_district.index[-1]
-# cheapest_avg = avg_price_by_district.iloc[-1]
+highest_district = avg_price_by_district.index[0]
+highest_avg = avg_price_by_district.iloc[0]
+cheapest_district = avg_price_by_district.index[-1]
+cheapest_avg = avg_price_by_district.iloc[-1]
 
 # print(f"\nHighest average price: {highest_district} ({highest_avg:,.0f} kr)")
 # print(f"Cheapest average price: {cheapest_district} ({cheapest_avg:,.0f} kr)")
@@ -178,12 +178,12 @@ df = pd.read_csv(DATA / "apartments.csv")
 # Expected: A cloud of points going up to the right: bigger apartments cost more, but with a lot of spread.
 #---------------------------------------------------
 
-# plt.figure(figsize=(8, 5))
-# plt.scatter(df["area_m2"], df["price_kr"], alpha=0.6)
-# plt.xlabel("Area (m²)")
-# plt.ylabel("Price (kr)")
-# plt.title("Apartment Price vs. Area")
-# plt.tight_layout()
+plt.figure(figsize=(8, 5))
+plt.scatter(df["area_m2"], df["price_kr"], alpha=0.6)
+plt.xlabel("Area (m²)")
+plt.ylabel("Price (kr)")
+plt.title("Apartment Price vs. Area")
+plt.tight_layout()
 # plt.show()
 
 # Written observation (What pattern do you see?):
@@ -199,13 +199,13 @@ df = pd.read_csv(DATA / "apartments.csv")
 # Expected: coef_ is about 38 172: every extra m² adds about 38 000 kr. intercept_ is about 494 000.
 #----------------------------------------------------------
 
-# from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LinearRegression
 
-# X_area = df[["area_m2"]]
-# y = df["price_kr"]
+X_area = df[["area_m2"]]
+y = df["price_kr"]
 
-# model_area = LinearRegression()
-# model_area.fit(X_area, y)
+model_area = LinearRegression()
+model_area.fit(X_area, y)
 
 # print(f"\nExercise 8 — coef_: {model_area.coef_[0]:,.2f}")
 # print(f"Exercise 8 — intercept_: {model_area.intercept_:,.2f}")
@@ -230,16 +230,16 @@ df = pd.read_csv(DATA / "apartments.csv")
 # Use the model to predict the price of a 70 m² apartment.
 # Expected: About 3 166 000 kr.
 
-# from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LinearRegression
 
-# X_area = df[["area_m2"]]
-# y = df["price_kr"]
+X_area = df[["area_m2"]]
+y = df["price_kr"]
 
-# model_area = LinearRegression()
-# model_area.fit(X_area, y)
+model_area = LinearRegression()
+model_area.fit(X_area, y)
 
-# new_apartment = pd.DataFrame({"area_m2": [70]})
-# predicted_price = model_area.predict(new_apartment)[0]
+new_apartment = pd.DataFrame({"area_m2": [70]})
+predicted_price = model_area.predict(new_apartment)[0]
 
 # print(f"\nExercise 9 — Predicted price for 70 m²: {predicted_price:,.0f} kr")
 
@@ -258,24 +258,24 @@ df = pd.read_csv(DATA / "apartments.csv")
 #           50 m² more = about 1.9 million more (50 × 38 000).
 #-------------------------------------------------------------
 
-# from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LinearRegression
 
-# X_area = df[["area_m2"]]
-# y = df["price_kr"]
+X_area = df[["area_m2"]]
+y = df["price_kr"]
 
-# model_area = LinearRegression()
-# model_area.fit(X_area, y)
+model_area = LinearRegression()
+model_area.fit(X_area, y)
 
-# apartments_to_predict = pd.DataFrame({"area_m2": [30, 70, 120]})
-# predicted_prices = model_area.predict(apartments_to_predict)
+apartments_to_predict = pd.DataFrame({"area_m2": [30, 70, 120]})
+predicted_prices = model_area.predict(apartments_to_predict)
 
 # print("\nExercise 10 — Predicted prices:")
 # for area, price in zip(apartments_to_predict["area_m2"], predicted_prices):
 #     print(f"  {area} m²: {price:,.0f} kr")
 
-# diff_30_to_70 = predicted_prices[1] - predicted_prices[0]
-# diff_70_to_120 = predicted_prices[2] - predicted_prices[1]
-# expected_diff_70_to_120 = 50 * model_area.coef_[0]
+diff_30_to_70 = predicted_prices[1] - predicted_prices[0]
+diff_70_to_120 = predicted_prices[2] - predicted_prices[1]
+expected_diff_70_to_120 = 50 * model_area.coef_[0]
 
 # print(f"Difference (30 -> 70 m², +40 m²): {diff_30_to_70:,.0f} kr")
 # print(f"Difference (70 -> 120 m², +50 m²): {diff_70_to_120:,.0f} kr (50 * coef_ = {expected_diff_70_to_120:,.0f} kr)")
