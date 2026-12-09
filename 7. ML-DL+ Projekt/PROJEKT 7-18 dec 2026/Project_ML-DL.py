@@ -238,79 +238,81 @@ rows_after = len(df_clean)
 # Step 3 - Explore with charts  - code.py:
 #--------------------------------------
 
-import matplotlib.pyplot as plt
+# import matplotlib.pyplot as plt
 
-# ------------------------------------------------------------------------------
-# Chart 1: Distribution of target variable (Churn)
-# Shows how many customers stayed ("No") vs. left ("Yes").
-# ------------------------------------------------------------------------------
-churn_counts = df_clean["Churn"].value_counts()
+# # --------------------------------------------------------
+# # Chart 1: Distribution of target variable (Churn)
+# # Shows how many customers stayed ("No") vs. left ("Yes").
+# # --------------------------------------------------------
+# churn_counts = df_clean["Churn"].value_counts()
 
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.bar(churn_counts.index, churn_counts.values)
-ax.set_title("Customer Churn Distribution")
-ax.set_xlabel("Churn")
-ax.set_ylabel("Number of Customers")
-plt.tight_layout()
-plt.show()
+# fig, ax = plt.subplots(figsize=(6, 4))
+# ax.bar(churn_counts.index, churn_counts.values)
+# ax.set_title("Customer Churn Distribution")
+# ax.set_xlabel("Churn")
+# ax.set_ylabel("Number of Customers")
+# plt.tight_layout()
+# plt.show()
 
-# Takeaway sentence (what Chart 1 shows):
-takeaway_1 = (
-    "Most customers stay ('No'), while a smaller but substantial share leave ('Yes'), "
-    "so the target classes are imbalanced."
-)
-print("Chart 1 takeaway:", takeaway_1)
-
-
-# ------------------------------------------------------------------------------
-# Chart 2: Churn rate across contract types (Contract)
-# Compares percentage of churned customers between month-to-month, one-year,
-# and two-year contracts.
-# ------------------------------------------------------------------------------
-churn_rate_contract = (
-    df_clean.assign(churn_flag=(df_clean["Churn"] == "Yes").astype(int))
-    .groupby("Contract")["churn_flag"]
-    .mean()
-    * 100
-)
-
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.bar(churn_rate_contract.index, churn_rate_contract.values)
-ax.set_title("Churn Rate by Contract Type")
-ax.set_xlabel("Contract Type")
-ax.set_ylabel("Churn Rate (%)")
-plt.tight_layout()
-plt.show()
-
-# Takeaway sentence (what Chart 2 shows):
-takeaway_2 = (
-    "Customers with month-to-month contracts churn at a much higher rate than "
-    "customers on one-year or two-year contracts."
-)
-print("Chart 2 takeaway:", takeaway_2)
+# # Takeaway sentence (what Chart 1 shows):
+# takeaway_1 = (
+#     "Most customers stay ('No'), while a smaller but substantial share leave ('Yes'), "
+#     "so the target classes are imbalanced."
+# )
+# print("Chart 1 takeaway:", takeaway_1)
 
 
-# ------------------------------------------------------------------------------
-# Chart 3: Tenure distribution by Churn status
-# Compares how long customers who stayed vs. left have been with the company.
-# ------------------------------------------------------------------------------
-stay_tenure = df_clean.loc[df_clean["Churn"] == "No", "tenure"]
-leave_tenure = df_clean.loc[df_clean["Churn"] == "Yes", "tenure"]
+# # ------------------------------------------------------------------------------
+# # Chart 2: Churn rate across contract types (Contract)
+# # Compares percentage of churned customers between month-to-month, one-year,
+# # and two-year contracts.
+# # ------------------------------------------------------------------------------
 
-fig, ax = plt.subplots(figsize=(6, 4))
-ax.boxplot([stay_tenure, leave_tenure], tick_labels=["No (Stayed)", "Yes (Churned)"])
-ax.set_title("Tenure by Churn Status")
-ax.set_xlabel("Churn")
-ax.set_ylabel("Tenure (Months)")
-plt.tight_layout()
-plt.show()
+# churn_rate_contract = (
+#     df_clean.assign(churn_flag=(df_clean["Churn"] == "Yes").astype(int))
+#     .groupby("Contract")["churn_flag"]
+#     .mean()
+#     * 100
+# )
 
-# Takeaway sentence (what Chart 3 shows):
-takeaway_3 = (
-    "Customers who churn typically have much shorter tenure than those who stay, "
-    "showing higher early-stage churn risk."
-)
-print("Chart 3 takeaway:", takeaway_3)
+# fig, ax = plt.subplots(figsize=(6, 4))
+# ax.bar(churn_rate_contract.index, churn_rate_contract.values)
+# ax.set_title("Churn Rate by Contract Type")
+# ax.set_xlabel("Contract Type")
+# ax.set_ylabel("Churn Rate (%)")
+# plt.tight_layout()
+# plt.show()
+
+# # Takeaway sentence (what Chart 2 shows):
+# takeaway_2 = (
+#     "Customers with month-to-month contracts churn at a much higher rate than "
+#     "customers on one-year or two-year contracts."
+# )
+# print("Chart 2 takeaway:", takeaway_2)
+
+
+# # ---------------------------------------------------------------------------
+# # Chart 3: Tenure distribution by Churn status
+# # Compares how long customers who stayed vs. left have been with the company.
+# # ---------------------------------------------------------------------------
+
+# stay_tenure = df_clean.loc[df_clean["Churn"] == "No", "tenure"]
+# leave_tenure = df_clean.loc[df_clean["Churn"] == "Yes", "tenure"]
+
+# fig, ax = plt.subplots(figsize=(6, 4))
+# ax.boxplot([stay_tenure, leave_tenure], tick_labels=["No (Stayed)", "Yes (Churned)"])
+# ax.set_title("Tenure by Churn Status")
+# ax.set_xlabel("Churn")
+# ax.set_ylabel("Tenure (Months)")
+# plt.tight_layout()
+# plt.show()
+
+# # Takeaway sentence (what Chart 3 shows):
+# takeaway_3 = (
+#     "Customers who churn typically have much shorter tenure than those who stay, "
+#     "showing higher early-stage churn risk."
+# )
+# print("Chart 3 takeaway:", takeaway_3)
 
 
 #----------------------------------------
@@ -344,64 +346,229 @@ print("Chart 3 takeaway:", takeaway_3)
 #   Done when: X contains only numbers, and you can defend every column in it.
 
 
-#--------------------------------------
-# Step 4 - ...  - code:
-#--------------------------------------
+#-----------------------------------------------
+# Step 4 - Prepare the data for a model - py.code:
+#-----------------------------------------------
+
+from sklearn.model_selection import train_test_split
+
+# Separate target y (1 = churned, 0 = stayed) and raw feature columns
+y = (df_clean["Churn"] == "Yes").astype(int)
+
+# Drop Churn (target) and customerID (unique identifier, no predictive value)
+feature_df = df_clean.drop(columns=["Churn", "customerID"], errors="ignore")
+
+# One-hot encode categorical columns so X contains only numeric columns
+X = pd.get_dummies(feature_df, drop_first=True, dtype=int)
+
+# Split into 80% training and 20% test sets, stratified on y
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y,
+)
+
+# print("X shape:", X.shape)
+# print("Numeric-only columns in X:", X.select_dtypes(exclude="number").shape[1] == 0)
+# print("X_train shape:", X_train.shape, "| X_test shape:", X_test.shape)
+# print("Churn rate overall:", round(y.mean(), 4))
+# print("Churn rate train:  ", round(y_train.mean(), 4))
+# print("Churn rate test:   ", round(y_test.mean(), 4))
+
 
 
 
 #----------------------------------------
 # Output - Step 4 - ...:
 #----------------------------------------
+# X shape: (7043, 30)
+# Numeric-only columns in X: True
+# X_train shape: (5634, 30) | X_test shape: (1409, 30)
+# Churn rate overall: 0.2654
+# Churn rate train:   0.2654
+# Churn rate test:    0.2654
+
+# For every feature, ask: would we know this before we know the answer?
+
+# Feature timing check: All retained columns (demographics, tenure, contract type,services, 
+# paperless billing, payment method, monthly and total charges) describe the customer's 
+# state/account and do not contain post-churn outcomes or target leakage.
+
 
 #-------------------------END of Step 4 --------------------
 
+
+
+
 #****************************
-# Step 5: 
+# Step 5: Train a baseline
 #*****************************
-
+# Start simple: LinearRegression for regression, LogisticRegression for classification. 
+# This is the model the others have to beat.
+#   Done when: you have a test score for the baseline.
+    
 #--------------------------------------
-# Step 5 - ...  - code:
+# Step 5 - Train a baseline  - code.py:
 #--------------------------------------
 
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, recall_score
+
+baseline_model = Pipeline([
+    ("scaler", StandardScaler()),
+    ("model", LogisticRegression(max_iter=1000, random_state=42)),
+])
+
+baseline_model.fit(X_train, y_train)
+
+y_train_pred_base = baseline_model.predict(X_train)
+y_test_pred_base = baseline_model.predict(X_test)
+
+base_train_acc = accuracy_score(y_train, y_train_pred_base)
+base_test_acc = accuracy_score(y_test, y_test_pred_base)
+base_test_recall = recall_score(y_test, y_test_pred_base)
+
+# print("--- Step 5: Baseline (Logistic Regression) ---")
+# print(f"Train accuracy: {base_train_acc:.4f}")
+# print(f"Test accuracy:  {base_test_acc:.4f}")
+# print(f"Test recall (Churn=1): {base_test_recall:.4f}")
 
 
 #----------------------------------------
-# Output - Step 5 - ...:
+# Output - Step 5 - Train a baseline:
 #----------------------------------------
+
+# --- Step 5: Baseline (Logistic Regression) ---
+# Train accuracy: 0.8065
+# Test accuracy:  0.8070
+# Test recall (Churn=1): 0.5668
 
 #-------------------------END of Step 5 --------------------
 
-#****************************
-# Step 6: 
-#*****************************
-
-#--------------------------------------
-# Step 6 - ...  - code:
-#--------------------------------------
-
-
-
-#----------------------------------------
-# Output - Step 6 - ...:
-#----------------------------------------
-
-#-------------------------END of Step 6 --------------------
 
 
 #****************************
-# Step 7: 
+# Step 6: Compare more models
 #*****************************
 
+# Train at least two other models from the course: 
+#   a decision tree, k-nearest neighbours and/or a neural network (MLP). 
+# Scale the data in a pipeline where the model needs it. 
+# Try at least one setting per model, for example max_depth, k or hidden_layer_sizes.
+#   Done when: at least three models, with scores in one table.
+
+# Suggested models for Step 6 (alongside our baseline from Step 5):
+#-----------------------------------------------------------------
+
+# Decision Tree (DecisionTreeClassifier) — we will test two depths (max_depth=4 and max_depth=10). 
+# Decision trees do not require StandardScaler.
+
+# K-Nearest Neighbors (KNeighborsClassifier) — we will test n_neighbors=7 and n_neighbors=21 
+# inside a Pipeline with StandardScaler.
+
+# Neural Network (MLPClassifier) — we will test (32,) and (64, 32) hidden layers 
+# inside a Pipeline with StandardScaler.
+
+#----------------------------------------
+# Step 6 - Compare more models  - code.py:
+#----------------------------------------
+
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.neural_network import MLPClassifier
+
+models = {
+    "Baseline: LogReg": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", LogisticRegression(max_iter=1000, random_state=42)),
+    ]),
+    "DecisionTree (max_depth=4)": DecisionTreeClassifier(
+        max_depth=4, random_state=42
+    ),
+    "DecisionTree (max_depth=10)": DecisionTreeClassifier(
+        max_depth=10, random_state=42
+    ),
+    "KNN (k=7)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", KNeighborsClassifier(n_neighbors=7)),
+    ]),
+    "KNN (k=21)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", KNeighborsClassifier(n_neighbors=21)),
+    ]),
+    "MLP (32,)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", MLPClassifier(hidden_layer_sizes=(32,), max_iter=500, random_state=42)),
+    ]),
+    "MLP (64, 32)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=500, random_state=42)),
+    ]),
+}
+
+results_rows = []
+fitted_models = {}
+
+for name, clf in models.items():
+    clf.fit(X_train, y_train)
+    fitted_models[name] = clf
+
+    train_pred = clf.predict(X_train)
+    test_pred = clf.predict(X_test)
+
+    results_rows.append({
+        "Model": name,
+        "Train Acc": round(accuracy_score(y_train, train_pred), 4),
+        "Test Acc": round(accuracy_score(y_test, test_pred), 4),
+        "Test Recall (Churn=1)": round(recall_score(y_test, test_pred), 4),
+    })
+
+comparison_df = pd.DataFrame(results_rows)
+print("\n                   --- Step 6: Model Comparison Table ---\n")
+print(comparison_df.to_string(index=False))
+
+
+#----------------------------------------
+# Output - Step 6 - Compare more models:
+#----------------------------------------
+
+#                    --- Step 6: Model Comparison Table ---
+
+#                       Model  Train Acc  Test Acc  Test Recall (Churn=1)
+#            Baseline: LogReg     0.8065    0.8070                 0.5668
+#  DecisionTree (max_depth=4)     0.7925    0.7956                 0.5134
+# DecisionTree (max_depth=10)     0.8727    0.7551                 0.5187
+#                   KNN (k=7)     0.8264    0.7594                 0.5160
+#                  KNN (k=21)     0.8092    0.7708                 0.5535
+#                   MLP (32,)     0.8399    0.7821                 0.5267
+#                MLP (64, 32)     0.9475    0.7495                 0.4786
+
+#-------------------------END of Step 6 ----------------------------------
+
+
+#****************************
+# Step 7: Evaluate the right way
+#*****************************
+
+# Regression: R² on the test data. 
+# Classification: accuracy, the confusion matrix, and recall for the class you care about. 
+# Also compare with a model that always guesses the most common class: how much better are you?
+# For every model, compare the training score with the test score. 
+# Is any model overfitting?
+#   Done when: you can say which model is best, by how much, and whether any model overfits.
 
 #--------------------------------------
-# Step 7 - ...  - code:
+# Step 7 - Evaluate the right way  - code:
 #--------------------------------------
 
 
 
 #----------------------------------------
-# Output - Step 7 - ...:
+# Output - Step 7 - Evaluate the right way:
 #----------------------------------------
 
 #-------------------------END of Step 7 --------------------
@@ -410,18 +577,23 @@ print("Chart 3 takeaway:", takeaway_3)
 
 
 #****************************
-# Step 8: 
+# Step 8: Explain what the model learned
 #*****************************
+
+# Show what drives the predictions: the coefficients next to the column names for a linear
+# or logistic model, or the first questions of a decision tree (export_text). 
+# Does it make sense in real life?
+#   Done when: two or three sentences on which features matter most.
 
 
 #--------------------------------------
-# Step 8 - ...  - code:
+# Step 8 - Explain what the model learned - code:
 #--------------------------------------
 
 
 
 #----------------------------------------
-# Output - Step 8 - ...:
+# Output - Step 8 - Explain what the model learned:
 #----------------------------------------
 
 #-------------------------END of Step 8 --------------------
@@ -430,24 +602,42 @@ print("Chart 3 takeaway:", takeaway_3)
 
 
 #****************************
-# Step 9: 
+# Step 9: Conclusion and advice
 #*****************************
 
+# Answer your question. Which model do you recommend, and why? 
+# Write about the limits: who is missing in the data, 
+# what could be wrong in it, and 
+# what could go wrong if someone used your model for real decisions?
+#   Done when: a recommendation, with at least two limitations.
 
 #--------------------------------------
-# Step 9 - ...  - code:
+# Step 9 - Conclusion and advice  - code:
 #--------------------------------------
 
 
 
 #----------------------------------------
-# Output - Step 9 - ...:
+# Output - Step 9 - Conclusion and advice:
 #----------------------------------------
+
+
 
 #-------------------------END of Step 9 --------------------
 
 
 
-#***************************    *
+#*****************************
 #  Optional: go further
 #*****************************
+
+# Only when all nine requirements are done.
+# • Find groups with k-means (scale first). Describe each group in words, and compare y between the
+# groups.
+
+# • Use validation data (60 / 20 / 20) to choose the best model and setting, and look at the test data
+# only once, at the end.
+
+# Good to know. A higher score is not the goal. A clear question, honest cleaning, a fair comparison
+# and a well-argued recommendation count for more than the best number. A model that looks too good
+# to be true usually is: find out why.
