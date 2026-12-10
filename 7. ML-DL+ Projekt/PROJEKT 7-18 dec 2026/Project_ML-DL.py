@@ -528,8 +528,8 @@ for name, clf in models.items():
     })
 
 comparison_df = pd.DataFrame(results_rows)
-print("\n                   --- Step 6: Model Comparison Table ---\n")
-print(comparison_df.to_string(index=False))
+# print("\n                   --- Step 6: Model Comparison Table ---\n")
+# print(comparison_df.to_string(index=False))
 
 
 #----------------------------------------
@@ -550,9 +550,9 @@ print(comparison_df.to_string(index=False))
 #-------------------------END of Step 6 ----------------------------------
 
 
-#****************************
+#***********************************
 # Step 7: Evaluate the right way
-#*****************************
+#***********************************
 
 # Regression: R² on the test data. 
 # Classification: accuracy, the confusion matrix, and recall for the class you care about. 
@@ -561,15 +561,155 @@ print(comparison_df.to_string(index=False))
 # Is any model overfitting?
 #   Done when: you can say which model is best, by how much, and whether any model overfits.
 
-#--------------------------------------
+# -------------------------------------------------------------------
+# Detailed Model Evaluation, Confusion Matrix & Overfitting Analysis:
+# -------------------------------------------------------------------
+# Objectives:
+# 1. Compare our top models against a Naive Baseline (DummyClassifier predicting
+#    the majority class) to contextualize Accuracy vs. Recall on imbalanced data.
+# 2. Evaluate the top two models (LogisticRegression and KNN k=21) using
+#    Confusion Matrices, Precision, Recall, and F1-score on the test set.
+# 3. Quantify and visualize overfitting (Train vs. Test Accuracy gap) across all
+#    models trained in Step 6.
+
+#-------------------------------------------
 # Step 7 - Evaluate the right way  - code:
-#--------------------------------------
+#-------------------------------------------
 
+import matplotlib.pyplot as plt
+import pandas as pd
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    ConfusionMatrixDisplay,
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
+# 1. Naive Baseline (Majority Class Classifier)
+dummy_clf = DummyClassifier(strategy="most_frequent", random_state=42)
+dummy_clf.fit(X_train, y_train)
+y_pred_dummy = dummy_clf.predict(X_test)
+
+print("     --- Step 7: Naive Baseline vs. Top Models (Test Set) ---\n")
+print(
+    f"Naive Baseline (Always Predict 0) -> "
+    f"Accuracy: {accuracy_score(y_test, y_pred_dummy):.4f}, "
+    f"Recall (Churn=1): {recall_score(y_test, y_pred_dummy, zero_division=0):.4f}\n"
+)
+
+# 2. Top Two Models from Step 6: Logistic Regression & KNN (k=21)
+best_logreg = Pipeline([
+    ("scaler", StandardScaler()),
+    ("model", LogisticRegression(max_iter=1000, random_state=42)),
+])
+best_logreg.fit(X_train, y_train)
+y_pred_logreg = best_logreg.predict(X_test)
+
+best_knn = Pipeline([
+    ("scaler", StandardScaler()),
+    ("model", KNeighborsClassifier(n_neighbors=21)),
+])
+best_knn.fit(X_train, y_train)
+y_pred_knn = best_knn.predict(X_test)
+
+print("     === Classification Report: Logistic Regression (Best Overall) ===")
+print(classification_report(y_test, y_pred_logreg, digits=4))
+
+print("     === Classification Report: KNN (k=21) (Runner-up on Recall) ===")
+print(classification_report(y_test, y_pred_knn, digits=4))
+
+# 3. Confusion Matrices Side-by-Side
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+ConfusionMatrixDisplay.from_predictions(
+    y_test,
+    y_pred_logreg,
+    display_labels=["No Churn (0)", "Churn (1)"],
+    cmap="Blues",
+    ax=axes[0],
+    colorbar=False,
+)
+axes[0].set_title("Confusion Matrix: Logistic Regression")
+
+ConfusionMatrixDisplay.from_predictions(
+    y_test,
+    y_pred_knn,
+    display_labels=["No Churn (0)", "Churn (1)"],
+    cmap="Greens",
+    ax=axes[1],
+    colorbar=False,
+)
+axes[1].set_title("Confusion Matrix: KNN (k=21)")
+
+plt.tight_layout()
+plt.show()
+
+# 4. Overfitting Analysis Summary Table (from Step 6 results)
+step6_results = pd.DataFrame({
+    "Model": [
+        "Baseline: LogReg",
+        "DecisionTree (max_depth=4)",
+        "DecisionTree (max_depth=10)",
+        "KNN (k=7)",
+        "KNN (k=21)",
+        "MLP (32,)",
+        "MLP (64, 32)",
+    ],
+    "Train_Acc": [0.8065, 0.7925, 0.8727, 0.8264, 0.8092, 0.8399, 0.9475],
+    "Test_Acc": [0.8070, 0.7956, 0.7551, 0.7594, 0.7708, 0.7821, 0.7495],
+})
+step6_results["Overfit_Gap (Train - Test)"] = (
+    step6_results["Train_Acc"] - step6_results["Test_Acc"]
+).round(4)
+
+print("     --- Overfitting Analysis (Train vs. Test Gap) ---")
+print(step6_results.sort_values(by="Overfit_Gap (Train - Test)", ascending=False).to_string(index=False))
 
 #----------------------------------------
-# Output - Step 7 - Evaluate the right way:
+# Output - Step 7:
 #----------------------------------------
+
+#       --- Step 7: Naive Baseline vs. Top Models (Test Set) ---
+
+# Naive Baseline (Always Predict 0) -> Accuracy: 0.7346, Recall (Churn=1): 0.0000
+
+#       === Classification Report: Logistic Regression (Best Overall) ===
+#               precision    recall  f1-score   support
+
+#            0     0.8510    0.8937    0.8718      1035
+#            1     0.6584    0.5668    0.6092       374
+
+#     accuracy                         0.8070      1409
+#    macro avg     0.7547    0.7303    0.7405      1409
+# weighted avg     0.7998    0.8070    0.8021      1409
+
+#       === Classification Report: KNN (k=21) (Runner-up on Recall) ===
+#               precision    recall  f1-score   support
+
+#            0     0.8403    0.8493    0.8448      1035
+#            1     0.5702    0.5535    0.5617       374
+
+#     accuracy                         0.7708      1409
+#    macro avg     0.7053    0.7014    0.7033      1409
+# weighted avg     0.7687    0.7708    0.7697      1409
+
+#       --- Overfitting Analysis (Train vs. Test Gap) ---
+#                       Model  Train_Acc  Test_Acc  Overfit_Gap (Train - Test)
+#                MLP (64, 32)     0.9475    0.7495                      0.1980
+# DecisionTree (max_depth=10)     0.8727    0.7551                      0.1176
+#                   KNN (k=7)     0.8264    0.7594                      0.0670
+#                   MLP (32,)     0.8399    0.7821                      0.0578
+#                  KNN (k=21)     0.8092    0.7708                      0.0384
+#            Baseline: LogReg     0.8065    0.8070                     -0.0005
+#  DecisionTree (max_depth=4)     0.7925    0.7956                     -0.0031
 
 #-------------------------END of Step 7 --------------------
 
@@ -586,9 +726,41 @@ print(comparison_df.to_string(index=False))
 #   Done when: two or three sentences on which features matter most.
 
 
-#--------------------------------------
+#--------------------------------------------------
 # Step 8 - Explain what the model learned - code:
-#--------------------------------------
+#--------------------------------------------------
+import numpy as np
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+# Extract feature names and coefficients from the Logistic Regression model
+# If using a Pipeline (e.g., best_logreg), get the "model" step (or the last step)
+
+if "best_logreg" in globals() and hasattr(best_logreg, "named_steps"):
+    clf = best_logreg.named_steps.get("model", list(best_logreg.named_steps.values())[-1])
+elif "log_reg" in globals() and hasattr(log_reg, "named_steps"):
+    clf = log_reg.named_steps.get("model", list(log_reg.named_steps.values())[-1])
+elif "log_reg" in globals():
+    clf = log_reg
+else:
+    raise NameError("Nije pronađen istrenirani model 'best_logreg' ili 'log_reg'.")
+
+if hasattr(X_train, "columns"):
+    feature_names = list(X_train.columns)
+else:
+    feature_names = [f"feature_{i}" for i in range(X_train.shape[1])]
+
+coefs = clf.coef_[0]
+
+coef_df = pd.DataFrame({
+    "Feature": feature_names,
+    "Coefficient": coefs,
+    "Abs_Impact": np.abs(coefs),
+}).sort_values(by="Abs_Impact", ascending=False)
+
+print("--- Step 8: Top Features Driving Churn (Logistic Regression Coefficients) ---")
+print(coef_df.drop(columns=["Abs_Impact"]).to_string(index=False))
+#...
 
 
 
