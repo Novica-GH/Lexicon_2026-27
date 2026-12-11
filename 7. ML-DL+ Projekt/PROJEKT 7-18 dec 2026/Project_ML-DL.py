@@ -598,12 +598,12 @@ dummy_clf = DummyClassifier(strategy="most_frequent", random_state=42)
 dummy_clf.fit(X_train, y_train)
 y_pred_dummy = dummy_clf.predict(X_test)
 
-print("     --- Step 7: Naive Baseline vs. Top Models (Test Set) ---\n")
-print(
-    f"Naive Baseline (Always Predict 0) -> "
-    f"Accuracy: {accuracy_score(y_test, y_pred_dummy):.4f}, "
-    f"Recall (Churn=1): {recall_score(y_test, y_pred_dummy, zero_division=0):.4f}\n"
-)
+# print("     --- Step 7: Naive Baseline vs. Top Models (Test Set) ---\n")
+# print(
+#     f"Naive Baseline (Always Predict 0) -> "
+#     f"Accuracy: {accuracy_score(y_test, y_pred_dummy):.4f}, "
+#     f"Recall (Churn=1): {recall_score(y_test, y_pred_dummy, zero_division=0):.4f}\n"
+# )
 
 # 2. Top Two Models from Step 6: Logistic Regression & KNN (k=21)
 best_logreg = Pipeline([
@@ -620,11 +620,11 @@ best_knn = Pipeline([
 best_knn.fit(X_train, y_train)
 y_pred_knn = best_knn.predict(X_test)
 
-print("     === Classification Report: Logistic Regression (Best Overall) ===")
-print(classification_report(y_test, y_pred_logreg, digits=4))
+# print("     === Classification Report: Logistic Regression (Best Overall) ===")
+# print(classification_report(y_test, y_pred_logreg, digits=4))
 
-print("     === Classification Report: KNN (k=21) (Runner-up on Recall) ===")
-print(classification_report(y_test, y_pred_knn, digits=4))
+# print("     === Classification Report: KNN (k=21) (Runner-up on Recall) ===")
+# print(classification_report(y_test, y_pred_knn, digits=4))
 
 # 3. Confusion Matrices Side-by-Side
 fig, axes = plt.subplots(1, 2, figsize=(12, 5))
@@ -670,8 +670,8 @@ step6_results["Overfit_Gap (Train - Test)"] = (
     step6_results["Train_Acc"] - step6_results["Test_Acc"]
 ).round(4)
 
-print("     --- Overfitting Analysis (Train vs. Test Gap) ---")
-print(step6_results.sort_values(by="Overfit_Gap (Train - Test)", ascending=False).to_string(index=False))
+# print("     --- Overfitting Analysis (Train vs. Test Gap) ---")
+# print(step6_results.sort_values(by="Overfit_Gap (Train - Test)", ascending=False).to_string(index=False))
 
 #----------------------------------------
 # Output - Step 7:
@@ -710,6 +710,33 @@ print(step6_results.sort_values(by="Overfit_Gap (Train - Test)", ascending=False
 #                  KNN (k=21)     0.8092    0.7708                      0.0384
 #            Baseline: LogReg     0.8065    0.8070                     -0.0005
 #  DecisionTree (max_depth=4)     0.7925    0.7956                     -0.0031
+#----------------------------End of output step 7 -------------------------------
+
+# Explanation - Output Analysis for step 7:
+#-------------------------------
+
+# Naive Baseline (DummyClassifier — always predicting 0): 
+
+# - Achieves 0.7346 accuracy (since ~73.5% of the test set is No Churn), 
+# but 0.0000 recall for Churn = 1 — missing every customer who churns (374 actual churn cases).
+
+# Best Model (Logistic Regression):
+
+# - Overall Accuracy is 0.8070 (+7.24 percentage points above the naive baseline).
+
+# - For class 1 (Churn): Precision = 0.6584, Recall = 0.5668, F1-score = 0.6092 
+# — capturing roughly 56.7% of churning customers with fewer false positives than KNN (k=21) 
+# (Precision = 0.5702, Recall = 0.5535, F1 = 0.5617).
+
+# Overfitting Analysis:
+
+# - The largest train-test gaps occur in MLP (64, 32) (0.9475 train vs. 0.7495 test, gap 0.1980) and
+# DecisionTree (max_depth=10) (0.8727 vs. 0.7551, gap 0.1176), 
+# showing that deeper networks and deeper trees memorize training noise.
+
+# Logistic Regression (0.8065 vs. 0.8070, gap -0.0005) and 
+# DecisionTree (max_depth=4) (0.7925 vs. 0.7956, gap -0.0031) 
+# show virtually no overfitting and generalize reliably.
 
 #-------------------------END of Step 7 --------------------
 
@@ -758,18 +785,138 @@ coef_df = pd.DataFrame({
     "Abs_Impact": np.abs(coefs),
 }).sort_values(by="Abs_Impact", ascending=False)
 
-print("--- Step 8: Top Features Driving Churn (Logistic Regression Coefficients) ---")
-print(coef_df.drop(columns=["Abs_Impact"]).to_string(index=False))
-#...
 
+# print("--- Step 8: Top Features Driving Churn (Logistic Regression Coefficients) ---")
+# print(coef_df.drop(columns=["Abs_Impact"]).to_string(index=False))
 
+# print("\n--- Top 5 Positive (Increases Churn Risk) ---")
+# print(coef_df[coef_df["Coefficient"] > 0].head(5)[["Feature", "Coefficient"]].to_string(index=False))
+
+# print("\n--- Top 5 Negative (Decreases Churn Risk / Retention) ---")
+# print(coef_df[coef_df["Coefficient"] < 0].head(5)[["Feature", "Coefficient"]].to_string(index=False))
+
+# # Optional: First splits of a decision tree (export_text) for illustration
+# dt_explain = DecisionTreeClassifier(max_depth=3, random_state=42)
+# dt_explain.fit(X_train, y_train)
+# print("\n--- Optional: Decision Tree (max_depth=3) Top Splits ---")
+# print(export_text(dt_explain, feature_names=feature_names, max_depth=3))
 
 #----------------------------------------
 # Output - Step 8 - Explain what the model learned:
 #----------------------------------------
 
-#-------------------------END of Step 8 --------------------
+# --- Step 8: Top Features Driving Churn (Logistic Regression Coefficients) ---
+#                               Feature  Coefficient
+#                                tenure    -1.236528
+#                        MonthlyCharges    -0.920153
+#           InternetService_Fiber optic     0.776154
+#                     Contract_Two year    -0.586859
+#                          TotalCharges     0.514285
+#                     Contract_One year    -0.285509
+#                   StreamingMovies_Yes     0.257227
+#                       StreamingTV_Yes     0.257144
+#                     MultipleLines_Yes     0.216167
+#                  PaperlessBilling_Yes     0.182034
+#        PaymentMethod_Electronic check     0.181103
+#                    OnlineSecurity_Yes    -0.123561
+#                        Dependents_Yes    -0.103550
+#                       TechSupport_Yes    -0.100502
+#  DeviceProtection_No internet service    -0.092761
+#   StreamingMovies_No internet service    -0.092761
+#       StreamingTV_No internet service    -0.092761
+#       TechSupport_No internet service    -0.092761
+#                    InternetService_No    -0.092761
+#    OnlineSecurity_No internet service    -0.092761
+#      OnlineBackup_No internet service    -0.092761
+#                         SeniorCitizen     0.053073
+#                  DeviceProtection_Yes     0.053048
+#            PaymentMethod_Mailed check     0.032262
+# PaymentMethod_Credit card (automatic)    -0.013039
+#                      OnlineBackup_Yes    -0.012022
+#                           gender_Male     0.011094
+#                           Partner_Yes     0.010866
+#                      PhoneService_Yes     0.006794
+#        MultipleLines_No phone service    -0.006794
 
+# --- Top 5 Positive (Increases Churn Risk) ---
+#                     Feature  Coefficient
+# InternetService_Fiber optic     0.776154
+#                TotalCharges     0.514285
+#         StreamingMovies_Yes     0.257227
+#             StreamingTV_Yes     0.257144
+#           MultipleLines_Yes     0.216167
+
+# --- Top 5 Negative (Decreases Churn Risk / Retention) ---
+#            Feature  Coefficient
+#             tenure    -1.236528
+#     MonthlyCharges    -0.920153
+#  Contract_Two year    -0.586859
+#  Contract_One year    -0.285509
+# OnlineSecurity_Yes    -0.123561
+
+# --- Optional: Decision Tree (max_depth=3) Top Splits ---
+# |--- tenure <= 16.50
+# |   |--- InternetService_Fiber optic <= 0.50
+# |   |   |--- tenure <= 3.50
+# |   |   |   |--- class: 0
+# |   |   |--- tenure >  3.50
+# |   |   |   |--- class: 0
+# |   |--- InternetService_Fiber optic >  0.50
+# |   |   |--- TotalCharges <= 120.00
+# |   |   |   |--- class: 1
+# |   |   |--- TotalCharges >  120.00
+# |   |   |   |--- class: 1
+# |--- tenure >  16.50
+# |   |--- InternetService_Fiber optic <= 0.50
+# |   |   |--- Contract_Two year <= 0.50
+# |   |   |   |--- class: 0
+# |   |   |--- Contract_Two year >  0.50
+# |   |   |   |--- class: 0
+# |   |--- InternetService_Fiber optic >  0.50
+# |   |   |--- tenure <= 55.50
+# |   |   |   |--- class: 0
+# |   |   |--- tenure >  55.50
+# |   |   |   |--- class: 0
+#----------------------------End of output step 8 -------------------------------
+
+# Explanation - Output Analysis for step 8 (What the Model Learned):
+#-------------------------------------------------------------------
+
+# Key Retention Drivers (negative coefficients): 
+
+# tenure (-1.2365), Contract_Two year (-0.5869), 
+# Contract_One year (-0.2855), and OnlineSecurity_Yes (-0.1236) 
+# strongly lower churn probability — longer tenure and multi-year contracts increase customer stickiness.
+
+
+# Key Churn Risk Drivers (positive coefficients): 
+# 
+# InternetService_Fiber optic (+0.7762), TotalCharges (+0.5143), 
+# StreamingMovies_Yes (+0.2572), StreamingTV_Yes (+0.2571), and
+# MultipleLines_Yes (+0.2162) increase churn risk.
+
+# Note on MonthlyCharges (-0.9202): Because tenure, TotalCharges, and add-on services 
+# (Fiber optic, StreamingTV, StreamingMovies, MultipleLines) 
+# are already included as separate features, 
+# the partial coefficient for MonthlyCharges in a standardized linear model can turn negative
+#  due to collinearity and interaction with tenure and service bundles. 
+# The shallow decision tree (max_depth=3, export_text) likewise highlights tenure 
+# as the primary split alongside InternetService_Fiber optic.
+
+# Suggested Conclusion for Done When (2–3 Sentences):
+#----------------------------------------------------
+# The model relies most heavily on customer tenure, contract length 
+# (Contract_Two year / Contract_One year), 
+# and fiber optic internet (InternetService_Fiber optic), 
+# where longer tenure and multi-year contracts reduce churn risk 
+# while fiber optic service and add-on features increase it. 
+# 
+# This makes practical sense because longer-tenured customers 
+# and those on longer contracts are more locked in, 
+# whereas fiber optic and multi-service customers often face higher bills 
+# and switch more readily to competing offers.
+
+#-------------------------END of Step 8 --------------------
 
 
 
@@ -786,6 +933,7 @@ print(coef_df.drop(columns=["Abs_Impact"]).to_string(index=False))
 #--------------------------------------
 # Step 9 - Conclusion and advice  - code:
 #--------------------------------------
+
 
 
 
