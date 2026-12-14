@@ -738,6 +738,16 @@ step6_results["Overfit_Gap (Train - Test)"] = (
 # DecisionTree (max_depth=4) (0.7925 vs. 0.7956, gap -0.0031) 
 # show virtually no overfitting and generalize reliably.
 
+
+
+# Confusion Matrix Breakdown (Test Set, n = 1,409):
+# - Logistic Regression: TN=925, FP=110, FN=162, TP=212
+#   Catches 212 out of 374 actual churners (Recall = 0.5668) with 110 false alarms.
+# - KNN (k=21): TN=879, FP=156, FN=167, TP=207
+#   Catches 207 out of 374 actual churners (Recall = 0.5535) with 156 false alarms.
+# Logistic Regression dominates on both fronts: fewer missed churners (162 vs. 167)
+# and substantially fewer false alarms (110 vs. 156).
+
 #-------------------------END of Step 7 --------------------
 
 
@@ -931,29 +941,58 @@ coef_df = pd.DataFrame({
 #   Done when: a recommendation, with at least two limitations.
 
 #--------------------------------------
-# Step 9 - Conclusion and advice  - code:
+# Step 9 - Conclusion and advice:
 #--------------------------------------
 
+# Recommendation:
+
+#  I recommend Logistic Regression (with feature scaling) as the primary model for this dataset.
+
+#  It achieved the highest test accuracy (0.8070) and the best Churn=1 performance 
+#  (Precision = 0.6584, Recall = 0.5668,  F1-score = 0.6092), while showing virtually zero 
+#   overfitting (Train Acc = 0.8065 vs. Test Acc = 0.8070, gap = -0.0005). 
+ 
+# Unlike MLP (64, 32) or deeper decision trees, it generalizes cleanly and gives
+# transparent feature coefficients that align with business intuition.
+
+#   If catching more at-risk customers is prioritized over false alarms, the classification
+#   threshold can be lowered or KNN (k=21, Recall = 0.5535) / tuned models can be explored further.
 
 
 
-#----------------------------------------
-# Output - Step 9 - Conclusion and advice:
-#----------------------------------------
+# Limitations & Real-World Risks:
 
+#   1. Who is missing in the data: There are no explicit reasons for leaving
+#      (e.g., moving home, competitor pricing, customer support complaints,
+#      service outages, or household income/life changes), nor exact timestamps
+#      of when churn occurred relative to billing snapshots.
 
+#   2. What could be wrong in the data: Historical snapshot biases, noisy or
+#      inconsistent billing/charges fields, class imbalance (~26.5% churn),
+#      and multicollinearity among correlated features (such as tenure,
+#      TotalCharges, MonthlyCharges, and service add-ons) can distort
+#      individual coefficient signs or magnitudes.
+
+#   3. What could go wrong in real decisions: A Recall of 0.5668 means over
+#      43% of actual churners are still missed, and a Precision of 0.6584
+#      means roughly one-third of flagged customers are not truly at risk.
+#      Acting blindly on predictions could waste retention budget on false
+#      positives, miss genuine churners, or trigger inappropriate retention
+#      offers (for example, discounts given to customers who are leaving due
+#      to moving out of the service area).
 
 #-------------------------END of Step 9 --------------------
 
 
 
-#*****************************
-#  Optional: go further
-#*****************************
+#************************************************************
+#                       Optional: go further
+#************************************************************
+
 
 # Only when all nine requirements are done.
-# • Find groups with k-means (scale first). Describe each group in words, and compare y between the
-# groups.
+# • Find groups with k-means (scale first). 
+# Describe each group in words, and compare y between the groups.
 
 # • Use validation data (60 / 20 / 20) to choose the best model and setting, and look at the test data
 # only once, at the end.
@@ -961,3 +1000,59 @@ coef_df = pd.DataFrame({
 # Good to know. A higher score is not the goal. A clear question, honest cleaning, a fair comparison
 # and a well-argued recommendation count for more than the best number. A model that looks too good
 # to be true usually is: find out why.
+
+
+# 1. K-Means clustering (with scaling first), cluster descriptions, and
+#    comparison of target y (churn rate) across clusters.
+
+# 2. Strict 60 / 20 / 20 split (Train / Validation / Test): select the best  model & 
+#    hyperparameter setting on Validation, and evaluate on Test only once at the very end.
+
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report, f1_score, recall_score
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+
+# --- Part A: K-Means Clustering (Scale First) ---
+# Select numeric features for clustering (adjust list if needed based on df columns)
+numeric_cols = [c for c in ["tenure", "MonthlyCharges", "TotalCharges"] if c in df.columns]
+if not numeric_cols:
+    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+
+# Ensure numeric values and drop rows with missing values in selected columns
+cluster_data = df[numeric_cols].apply(pd.to_numeric, errors="coerce")
+valid_idx = cluster_data.dropna().index
+X_cluster = cluster_data.loc[valid_idx]
+y_cluster = y.loc[valid_idx] if hasattr(y, "loc") else pd.Series(y)[valid_idx]
+
+scaler_km = StandardScaler()
+X_scaled_km = scaler_km.fit_transform(X_cluster)
+
+kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+clusters = kmeans.fit_predict(X_scaled_km)
+
+cluster_summary = X_cluster.copy()
+cluster_summary["Cluster"] = clusters
+cluster_summary["Churn_rate (y=1)"] = y_cluster.values
+
+print("\n--- Optional A: K-Means Cluster Profiles & Churn Rate ---")
+grouped_means = cluster_summary.groupby("Cluster").mean(numeric_only=True)
+grouped_counts = cluster_summary["Cluster"].value_counts().sort_index()
+print("Cluster sizes:\n", grouped_counts.to_string())
+print("\nMean feature values and churn rate per cluster:\n", grouped_means.round(4).to_string())
+
+# Comment of Figure: GoFurther_10.Confusion_matrix.png
+
+# Confusion Matrix Breakdown (Test Set, n = 1,409):
+# - Logistic Regression: TN=925, FP=110, FN=162, TP=212
+#   Catches 212 out of 374 actual churners (Recall = 0.5668) with 110 false alarms.
+# - KNN (k=21): TN=879, FP=156, FN=167, TP=207
+#   Catches 207 out of 374 actual churners (Recall = 0.5535) with 156 false alarms.
+# Logistic Regression dominates on both fronts: fewer missed churners (162 vs. 167)
+# and substantially fewer false alarms (110 vs. 156).
