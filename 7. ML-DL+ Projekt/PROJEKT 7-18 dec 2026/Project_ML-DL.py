@@ -984,7 +984,6 @@ coef_df = pd.DataFrame({
 #-------------------------END of Step 9 --------------------
 
 
-
 #************************************************************
 #                       Optional: go further
 #************************************************************
@@ -1049,10 +1048,150 @@ print("\nMean feature values and churn rate per cluster:\n", grouped_means.round
 
 # Comment of Figure: GoFurther_10.Confusion_matrix.png
 
-# Confusion Matrix Breakdown (Test Set, n = 1,409):
-# - Logistic Regression: TN=925, FP=110, FN=162, TP=212
-#   Catches 212 out of 374 actual churners (Recall = 0.5668) with 110 false alarms.
-# - KNN (k=21): TN=879, FP=156, FN=167, TP=207
-#   Catches 207 out of 374 actual churners (Recall = 0.5535) with 156 false alarms.
-# Logistic Regression dominates on both fronts: fewer missed churners (162 vs. 167)
-# and substantially fewer false alarms (110 vs. 156).
+
+# --- Optional A: K-Means Cluster Descriptions & Churn (y) Comparison ---
+
+# - Cluster 0 (n=2,151; tenure ~29.62 mo, MonthlyCharges ~26.63, TotalCharges ~815.26):
+#   Lower-cost, mid-tenure customers with the lowest churn rate (0.1232 / 12.32%).
+# - Cluster 1 (n=2,197; tenure ~58.57 mo, MonthlyCharges ~89.74, TotalCharges ~5,249.43):
+#   Long-tenured customers with high monthly and total charges and low churn
+#   (0.1538 / 15.38%).
+# - Cluster 2 (n=2,684; tenure ~13.26 mo, MonthlyCharges ~74.97, TotalCharges ~1,031.88):
+#   Shorter-tenure customers with relatively high monthly bills and by far the
+#   highest churn rate (0.4717 / 47.17%) — about 3.8x Cluster 0 and 3.1x Cluster 1.
+
+# --- Optional A: K-Means Cluster Profiles & Churn Rate ---
+# Cluster sizes:
+#  Cluster
+# 0    2151
+# 1    2197
+# 2    2684
+
+# Mean feature values and churn rate per cluster:
+#            tenure  MonthlyCharges  TotalCharges  Churn_rate (y=1)
+# Cluster                                                         
+# 0        29.6206         26.6322      815.2556            0.1232
+# 1        58.5703         89.7437     5249.4270            0.1538
+# 2        13.2627         74.9658     1031.8788            0.4717
+
+#------------------------ End of Part A ----------------------------------
+
+
+# --- Part B: Strict 60 / 20 / 20 Split (Train / Validation / Test) ---
+# Prepare feature matrix X from df (excluding target if present)
+#----------------------------------------------------------------
+
+X_full = df.drop(columns=["Churn"], errors="ignore").copy()
+
+# Convert object/boolean columns if not already numeric
+
+X_full = pd.get_dummies(X_full, drop_first=True)
+X_full = X_full.apply(pd.to_numeric, errors="coerce").fillna(0)
+
+# First split: 80% (Train+Val) and 20% (Test - held out until the end)
+X_trainval, X_test_final, y_trainval, y_test_final = train_test_split(
+    X_full, y, test_size=0.20, random_state=42, stratify=y
+)
+
+# Second split: from the 80%, 75% goes to Train (0.80 * 0.75 = 60%)
+# and 25% goes to Validation (0.80 * 0.25 = 20%)
+
+X_train_60, X_val_20, y_train_60, y_val_20 = train_test_split(
+    X_trainval, y_trainval, test_size=0.25, random_state=42, stratify=y_trainval
+)
+
+print(
+    f"\n--- Optional B: Split Sizes -> Train: {len(X_train_60)} "
+    f"({len(X_train_60)/len(X_full):.1%}), "
+    f"Val: {len(X_val_20)} ({len(X_val_20)/len(X_full):.1%}), "
+    f"Test: {len(X_test_final)} ({len(X_test_final)/len(X_full):.1%}) ---"
+)
+
+# Candidate models tuned/selected on VALIDATION set only
+
+candidates = {
+    "LogReg (C=0.1)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", LogisticRegression(C=0.1, max_iter=1000, random_state=42)),
+    ]),
+    "LogReg (C=1.0)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", LogisticRegression(C=1.0, max_iter=1000, random_state=42)),
+    ]),
+    "DecisionTree (max_depth=4)": DecisionTreeClassifier(max_depth=4, random_state=42),
+    "DecisionTree (max_depth=8)": DecisionTreeClassifier(max_depth=8, random_state=42),
+    "KNN (k=21)": Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", KNeighborsClassifier(n_neighbors=21)),
+    ]),
+}
+
+val_rows = []
+for name, pipe in candidates.items():
+    pipe.fit(X_train_60, y_train_60)
+    val_pred = pipe.predict(X_val_20)
+    val_rows.append({
+        "Model": name,
+        "Val_Acc": round(accuracy_score(y_val_20, val_pred), 4),
+        "Val_Recall": round(recall_score(y_val_20, val_pred, zero_division=0), 4),
+        "Val_F1": round(f1_score(y_val_20, val_pred, zero_division=0), 4),
+    })
+
+val_df = pd.DataFrame(val_rows).sort_values(by="Val_F1", ascending=False)
+print("\n--- Validation Results (Selection Done Here) ---")
+print(val_df.to_string(index=False))
+
+# Select best model based on Validation F1 (or Acc/Recall per goal)
+
+best_name = val_df.iloc[0]["Model"]
+best_pipe = candidates[best_name]
+
+# Fit best model on Train (60%) — or Train+Val (80%) after choosing setting on Val —
+# and evaluate on TEST (20%) ONLY ONCE at the very end
+
+best_pipe.fit(X_train_60, y_train_60)
+test_pred_final = best_pipe.predict(X_test_final)
+
+print(f"\n--- Final Single Evaluation on Held-Out Test Set ({best_name}) ---")
+print(f"Test Accuracy: {accuracy_score(y_test_final, test_pred_final):.4f}")
+print(f"Test Recall (Churn=1): {recall_score(y_test_final, test_pred_final, zero_division=0):.4f}")
+print(f"Test F1 (Churn=1): {f1_score(y_test_final, test_pred_final, zero_division=0):.4f}")
+print(classification_report(y_test_final, test_pred_final, digits=4))
+
+
+
+
+# --- Optional B: 60 / 20 / 20 Validation Selection & Single Test Evaluation ---
+
+# - Selected on Validation F1: DecisionTree (max_depth=8) achieved the highest
+#   Validation F1 (0.4960, Val Recall = 0.4118, Val Acc = 0.7779) among candidates.
+
+# - Evaluated once on the held-out Test set (n=1,409): DecisionTree (max_depth=8)
+#   reached Test Accuracy = 0.7729, Churn=1 Precision = 0.5985, Recall = 0.4385,
+#   and F1 = 0.5062, consistent with its validation performance.
+#
+
+# --- Optional B: Split Sizes -> Train: 4225 (60.0%), Val: 1409 (20.0%), Test: 1409 (20.0%) ---
+
+# --- Validation Results (Selection Done Here) ---
+#                      Model  Val_Acc  Val_Recall  Val_F1
+# DecisionTree (max_depth=8)   0.7779      0.4118  0.4960
+# DecisionTree (max_depth=4)   0.7885      0.3342  0.4562
+#             LogReg (C=1.0)   0.7502      0.1096  0.1889
+#             LogReg (C=0.1)   0.7509      0.1016  0.1780
+#                 KNN (k=21)   0.7346      0.0000  0.0000
+
+# --- Final Single Evaluation on Held-Out Test Set (DecisionTree (max_depth=8)) ---
+# Test Accuracy: 0.7729
+# Test Recall (Churn=1): 0.4385
+# Test F1 (Churn=1): 0.5062
+#               precision    recall  f1-score   support
+
+#            0     0.8150    0.8937    0.8525      1035
+#            1     0.5985    0.4385    0.5062       374
+
+#     accuracy                         0.7729      1409
+#    macro avg     0.7068    0.6661    0.6794      1409
+# weighted avg     0.7575    0.7729    0.7606      1409
+
+#----------------------------------END ----------------------------------------
