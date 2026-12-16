@@ -780,7 +780,7 @@ elif "log_reg" in globals() and hasattr(log_reg, "named_steps"):
 elif "log_reg" in globals():
     clf = log_reg
 else:
-    raise NameError("Nije pronađen istrenirani model 'best_logreg' ili 'log_reg'.")
+    raise NameError("Trained model 'best_logreg' or 'log_reg' was not found.")
 
 if hasattr(X_train, "columns"):
     feature_names = list(X_train.columns)
@@ -913,18 +913,19 @@ coef_df = pd.DataFrame({
 # The shallow decision tree (max_depth=3, export_text) likewise highlights tenure 
 # as the primary split alongside InternetService_Fiber optic.
 
-# Suggested Conclusion for Done When (2–3 Sentences):
+#  --- Step 8: Written Takeaway (Done When 2–3 Sentences):
 #----------------------------------------------------
-# The model relies most heavily on customer tenure, contract length 
-# (Contract_Two year / Contract_One year), 
-# and fiber optic internet (InternetService_Fiber optic), 
-# where longer tenure and multi-year contracts reduce churn risk 
-# while fiber optic service and add-on features increase it. 
+
+# The model relies most heavily on customer tenure (-1.2365), contract type
+# (Contract_Two year: -0.5869, Contract_One year: -0.2855), and fiber optic
+# internet (InternetService_Fiber optic: +0.7762), where longer tenure and
+# multi-year contracts lower churn risk while fiber optic and add-on services
+# (streaming, multiple lines) associate with higher churn risk.
 # 
-# This makes practical sense because longer-tenured customers 
-# and those on longer contracts are more locked in, 
-# whereas fiber optic and multi-service customers often face higher bills 
-# and switch more readily to competing offers.
+# This makes business sense because longer contracts and tenure lock customers in, 
+# whereas fiber and multi-service users often pay higher bills and compare offers more actively; 
+# MonthlyCharges (-0.9202) shows a partial effect once tenure,
+# TotalCharges, and service columns are jointly included in the model.
 
 #-------------------------END of Step 8 --------------------
 
@@ -946,42 +947,32 @@ coef_df = pd.DataFrame({
 
 # Recommendation:
 
-#  I recommend Logistic Regression (with feature scaling) as the primary model for this dataset.
-
-#  It achieved the highest test accuracy (0.8070) and the best Churn=1 performance 
-#  (Precision = 0.6584, Recall = 0.5668,  F1-score = 0.6092), while showing virtually zero 
-#   overfitting (Train Acc = 0.8065 vs. Test Acc = 0.8070, gap = -0.0005). 
- 
-# Unlike MLP (64, 32) or deeper decision trees, it generalizes cleanly and gives
-# transparent feature coefficients that align with business intuition.
-
-#   If catching more at-risk customers is prioritized over false alarms, the classification
-#   threshold can be lowered or KNN (k=21, Recall = 0.5535) / tuned models can be explored further.
-
+# Logistic Regression (in a pipeline with StandardScaler) is the recommended model. 
+# It achieves the highest test accuracy: 
+# (0.8070, +7.24 percentage points above the 0.7346 majority-class baseline),
+#   strongest Churn=1 F1-score (0.6092),
+# Recall (0.5668), and Precision (0.6584), and virtually zero train-test gap(-0.0005),
+#   while keeping coefficients interpretable. 
+# If business policy prioritizes catching even more churners at higher outreach cost, 
+#  the decision threshold can be tuned or KNN (k=21, Recall = 0.5535) reviewed.
 
 
 # Limitations & Real-World Risks:
 
-#   1. Who is missing in the data: There are no explicit reasons for leaving
-#      (e.g., moving home, competitor pricing, customer support complaints,
-#      service outages, or household income/life changes), nor exact timestamps
-#      of when churn occurred relative to billing snapshots.
+#   1. Missing information in data: No explicit cancellation reasons (relocation,
+#      competitor promotions, support quality, outages, or household changes) or
+#      exact churn timestamps relative to billing snapshots.
 
-#   2. What could be wrong in the data: Historical snapshot biases, noisy or
-#      inconsistent billing/charges fields, class imbalance (~26.5% churn),
-#      and multicollinearity among correlated features (such as tenure,
-#      TotalCharges, MonthlyCharges, and service add-ons) can distort
-#      individual coefficient signs or magnitudes.
+#   2. Potential data issues: Snapshot bias, class imbalance (~26.5% churn), and
+#      collinearity among tenure, TotalCharges, MonthlyCharges, and service flags
+#      can affect individual coefficient estimates.
 
-#   3. What could go wrong in real decisions: A Recall of 0.5668 means over
-#      43% of actual churners are still missed, and a Precision of 0.6584
-#      means roughly one-third of flagged customers are not truly at risk.
-#      Acting blindly on predictions could waste retention budget on false
-#      positives, miss genuine churners, or trigger inappropriate retention
-#      offers (for example, discounts given to customers who are leaving due
-#      to moving out of the service area).
-
+#   3. Real-world decision risks: Missing 162 of 374 churners (43.3% missed) and
+#      flagging 110 non-churners as false positives means blind automation could
+#      waste retention budget or send offers to customers leaving for reasons
+#      discounts cannot solve (such as moving away).
 #-------------------------END of Step 9 --------------------
+
 
 
 #************************************************************
@@ -1046,35 +1037,6 @@ grouped_counts = cluster_summary["Cluster"].value_counts().sort_index()
 print("Cluster sizes:\n", grouped_counts.to_string())
 print("\nMean feature values and churn rate per cluster:\n", grouped_means.round(4).to_string())
 
-# Comment of Figure: GoFurther_10.Confusion_matrix.png
-
-
-# --- Optional A: K-Means Cluster Descriptions & Churn (y) Comparison ---
-
-# - Cluster 0 (n=2,151; tenure ~29.62 mo, MonthlyCharges ~26.63, TotalCharges ~815.26):
-#   Lower-cost, mid-tenure customers with the lowest churn rate (0.1232 / 12.32%).
-# - Cluster 1 (n=2,197; tenure ~58.57 mo, MonthlyCharges ~89.74, TotalCharges ~5,249.43):
-#   Long-tenured customers with high monthly and total charges and low churn
-#   (0.1538 / 15.38%).
-# - Cluster 2 (n=2,684; tenure ~13.26 mo, MonthlyCharges ~74.97, TotalCharges ~1,031.88):
-#   Shorter-tenure customers with relatively high monthly bills and by far the
-#   highest churn rate (0.4717 / 47.17%) — about 3.8x Cluster 0 and 3.1x Cluster 1.
-
-# --- Optional A: K-Means Cluster Profiles & Churn Rate ---
-# Cluster sizes:
-#  Cluster
-# 0    2151
-# 1    2197
-# 2    2684
-
-# Mean feature values and churn rate per cluster:
-#            tenure  MonthlyCharges  TotalCharges  Churn_rate (y=1)
-# Cluster                                                         
-# 0        29.6206         26.6322      815.2556            0.1232
-# 1        58.5703         89.7437     5249.4270            0.1538
-# 2        13.2627         74.9658     1031.8788            0.4717
-
-#------------------------ End of Part A ----------------------------------
 
 
 # --- Part B: Strict 60 / 20 / 20 Split (Train / Validation / Test) ---
@@ -1159,6 +1121,36 @@ print(f"Test F1 (Churn=1): {f1_score(y_test_final, test_pred_final, zero_divisio
 print(classification_report(y_test_final, test_pred_final, digits=4))
 
 
+# Comment of Figure: GoFurther_10.Confusion_matrix.png
+
+
+# --- Optional A: K-Means Cluster Descriptions & Churn (y) Comparison ---
+
+# - Cluster 0 (n=2,151; tenure ~29.62 mo, MonthlyCharges ~26.63, TotalCharges ~815.26):
+#   Lower-cost, mid-tenure customers with the lowest churn rate (0.1232 / 12.32%).
+# - Cluster 1 (n=2,197; tenure ~58.57 mo, MonthlyCharges ~89.74, TotalCharges ~5,249.43):
+#   Long-tenured customers with high monthly and total charges and low churn
+#   (0.1538 / 15.38%).
+# - Cluster 2 (n=2,684; tenure ~13.26 mo, MonthlyCharges ~74.97, TotalCharges ~1,031.88):
+#   Shorter-tenure customers with relatively high monthly bills and by far the
+#   highest churn rate (0.4717 / 47.17%) — about 3.8x Cluster 0 and 3.1x Cluster 1.
+
+# --- Optional A: K-Means Cluster Profiles & Churn Rate ---
+# Cluster sizes:
+#  Cluster
+# 0    2151
+# 1    2197
+# 2    2684
+
+# Mean feature values and churn rate per cluster:
+#            tenure  MonthlyCharges  TotalCharges  Churn_rate (y=1)
+# Cluster                                                         
+# 0        29.6206         26.6322      815.2556            0.1232
+# 1        58.5703         89.7437     5249.4270            0.1538
+# 2        13.2627         74.9658     1031.8788            0.4717
+
+#------------------------ End of Part A with output-----------------------------
+
 
 
 # --- Optional B: 60 / 20 / 20 Validation Selection & Single Test Evaluation ---
@@ -1194,4 +1186,31 @@ print(classification_report(y_test_final, test_pred_final, digits=4))
 #    macro avg     0.7068    0.6661    0.6794      1409
 # weighted avg     0.7575    0.7729    0.7606      1409
 
-#----------------------------------END ----------------------------------------
+#------------------------ End of Part B with output -----------------------
+
+
+#**************************************************************************
+#               Optional: go further - Overview
+#**************************************************************************
+
+# - K-Means (after StandardScaler on tenure, MonthlyCharges, TotalCharges):
+
+#   * Cluster 0 (n=2,151; tenure ~29.62 mo, MonthlyCharges ~26.63, TotalCharges ~815.26):
+#     Lower-cost, mid-tenure customers with the lowest churn rate (0.1232 / 12.32%).
+
+#   * Cluster 1 (n=2,197; tenure ~58.57 mo, MonthlyCharges ~89.74, TotalCharges ~5,249.43):
+#     Long-tenured, higher-spend loyal customers with low churn (0.1538 / 15.38%).
+
+#   * Cluster 2 (n=2,684; tenure ~13.26 mo, MonthlyCharges ~74.97, TotalCharges ~1,031.88):
+#     Shorter-tenure customers with relatively high monthly bills and by far the
+#     highest churn rate (0.4717 / 47.17%).
+
+# - Strict 60 / 20 / 20 split (Train: 4,225, Val: 1,409, Test: 1,409):
+
+#   * Model selection on Validation F1 chose DecisionTree (max_depth=8)
+#     (Val F1 = 0.4960, Val Recall = 0.4118, Val Acc = 0.7779).
+
+#   * Single final evaluation on the held-out Test set gave Test Accuracy = 0.7729,
+#     Churn=1 Precision = 0.5985, Recall = 0.4385, and F1 = 0.5062.
+
+#-------------------------END of Optional: go further --------------------
