@@ -1,6 +1,9 @@
+#######################################################################################
 # Project ML-DL: Predict with machine learning - Telco Customer Churn Prediction
 # Period: December 7–18, 2026
 # Dataset: telco_churn.csv (Telco Customer Churn)
+#_**************************************************************************************
+
 
 # For the next two weeks you work on your own machine learning project. You choose one of
 # three real datasets, clean it, explore it, train and compare models, and then give a clear
@@ -25,9 +28,9 @@ import pandas as pd
 df = pd.read_csv("telco_churn.csv")
 
 
-#****************************
-# Step 1: Understand the task
-#*****************************
+#******************************************************************************
+#                       Step 1: Understand the task
+#*******************************************************************************
 #
 # Question (in my own words):
 # Which phone and internet customers are likely to leave the company soon, so the business
@@ -54,9 +57,9 @@ df = pd.read_csv("telco_churn.csv")
 
 
 
-#************************
-# Step 2: Clean the data 
-#************************
+#**********************************************************************
+#                   Step 2: Clean the data 
+#**********************************************************************
 
 # Look at the data before you change it: types, missing values, duplicates, strange values.
 # Some problems are hidden: a number stored as text, or a value that is impossible in real life. 
@@ -225,9 +228,9 @@ rows_after = len(df_clean)
 
 
 
-#****************************
-# Step 3: Explore with charts
-#*****************************
+#**************************************************************************
+#                   Step 3: Explore with charts
+#***************************************************************************
 
 # Make at least three charts that help answer your question, for example how y is spread,
 # and how y differs between groups or changes with a feature. 
@@ -335,9 +338,9 @@ rows_after = len(df_clean)
 
 
 
-#*************************************
-# Step 4: Prepare the data for a model
-#*************************************
+#***********************************************************************************
+#                   Step 4: Prepare the data for a model
+#***********************************************************************************
 
 # Choose X and y. Turn text columns into numbers with one-hot encoding. 
 # Split into training and test data (20 % test, random_state=42, and stratify=y for classification).
@@ -402,9 +405,9 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 
 
-#****************************
-# Step 5: Train a baseline
-#*****************************
+#**************************************************************************
+#                   Step 5: Train a baseline
+#***************************************************************************
 # Start simple: LinearRegression for regression, LogisticRegression for classification. 
 # This is the model the others have to beat.
 #   Done when: you have a test score for the baseline.
@@ -451,9 +454,9 @@ base_test_recall = recall_score(y_test, y_test_pred_base)
 
 
 
-#****************************
-# Step 6: Compare more models
-#*****************************
+#**************************************************************************
+#                   Step 6: Compare more models
+#***************************************************************************
 
 # Train at least two other models from the course: 
 #   a decision tree, k-nearest neighbours and/or a neural network (MLP). 
@@ -550,9 +553,9 @@ comparison_df = pd.DataFrame(results_rows)
 #-------------------------END of Step 6 ----------------------------------
 
 
-#***********************************
-# Step 7: Evaluate the right way
-#***********************************
+#*********************************************************************************
+#                   Step 7: Evaluate the right way
+#*********************************************************************************
 
 # Regression: R² on the test data. 
 # Classification: accuracy, the confusion matrix, and recall for the class you care about. 
@@ -753,9 +756,9 @@ step6_results["Overfit_Gap (Train - Test)"] = (
 
 
 
-#****************************
-# Step 8: Explain what the model learned
-#*****************************
+#**************************************************************************
+#                   Step 8: Explain what the model learned
+#***************************************************************************
 
 # Show what drives the predictions: the coefficients next to the column names for a linear
 # or logistic model, or the first questions of a decision tree (export_text). 
@@ -931,9 +934,9 @@ coef_df = pd.DataFrame({
 
 
 
-#****************************
-# Step 9: Conclusion and advice
-#*****************************
+#**************************************************************************
+#                   Step 9: Conclusion and advice
+#***************************************************************************
 
 # Answer your question. Which model do you recommend, and why? 
 # Write about the limits: who is missing in the data, 
@@ -975,9 +978,10 @@ coef_df = pd.DataFrame({
 
 
 
-#************************************************************
-#                       Optional: go further
-#************************************************************
+
+#********************************************************************************
+#                         Optional: go further
+#********************************************************************************
 
 
 # Only when all nine requirements are done.
@@ -997,131 +1001,136 @@ coef_df = pd.DataFrame({
 
 # 2. Strict 60 / 20 / 20 split (Train / Validation / Test): select the best  model & 
 #    hyperparameter setting on Validation, and evaluate on Test only once at the very end.
+#----------------------------------------------------------------------------------------
+# Code:
 
-import numpy as np
-import pandas as pd
-from sklearn.cluster import KMeans
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report, f1_score, recall_score
-from sklearn.model_selection import train_test_split
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
+# import numpy as np
+# import pandas as pd
+# from sklearn.cluster import KMeans
+# from sklearn.linear_model import LogisticRegression
+# from sklearn.metrics import accuracy_score, classification_report, f1_score, recall_score
+# from sklearn.model_selection import train_test_split
+# from sklearn.neighbors import KNeighborsClassifier
+# from sklearn.pipeline import Pipeline
+# from sklearn.preprocessing import StandardScaler
+# from sklearn.tree import DecisionTreeClassifier
 
-# --- Part A: K-Means Clustering (Scale First) ---
-# Select numeric features for clustering (adjust list if needed based on df columns)
-numeric_cols = [c for c in ["tenure", "MonthlyCharges", "TotalCharges"] if c in df.columns]
-if not numeric_cols:
-    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+# # --- Part A: K-Means Clustering (Scale First) ---
+# # Select numeric features for clustering (adjust list if needed based on df columns)
 
-# Ensure numeric values and drop rows with missing values in selected columns
-cluster_data = df[numeric_cols].apply(pd.to_numeric, errors="coerce")
-valid_idx = cluster_data.dropna().index
-X_cluster = cluster_data.loc[valid_idx]
-y_cluster = y.loc[valid_idx] if hasattr(y, "loc") else pd.Series(y)[valid_idx]
+# numeric_cols = [c for c in ["tenure", "MonthlyCharges", "TotalCharges"] if c in df.columns]
+# if not numeric_cols:
+#     numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
 
-scaler_km = StandardScaler()
-X_scaled_km = scaler_km.fit_transform(X_cluster)
+# # Ensure numeric values and drop rows with missing values in selected columns
+# cluster_data = df[numeric_cols].apply(pd.to_numeric, errors="coerce")
+# valid_idx = cluster_data.dropna().index
+# X_cluster = cluster_data.loc[valid_idx]
+# y_cluster = y.loc[valid_idx] if hasattr(y, "loc") else pd.Series(y)[valid_idx]
 
-kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
-clusters = kmeans.fit_predict(X_scaled_km)
+# scaler_km = StandardScaler()
+# X_scaled_km = scaler_km.fit_transform(X_cluster)
 
-cluster_summary = X_cluster.copy()
-cluster_summary["Cluster"] = clusters
-cluster_summary["Churn_rate (y=1)"] = y_cluster.values
+# kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+# clusters = kmeans.fit_predict(X_scaled_km)
 
-print("\n--- Optional A: K-Means Cluster Profiles & Churn Rate ---")
-grouped_means = cluster_summary.groupby("Cluster").mean(numeric_only=True)
-grouped_counts = cluster_summary["Cluster"].value_counts().sort_index()
-print("Cluster sizes:\n", grouped_counts.to_string())
-print("\nMean feature values and churn rate per cluster:\n", grouped_means.round(4).to_string())
+# cluster_summary = X_cluster.copy()
+# cluster_summary["Cluster"] = clusters
+# cluster_summary["Churn_rate (y=1)"] = y_cluster.values
+
+# print("\n--- Optional A: K-Means Cluster Profiles & Churn Rate ---")
+# grouped_means = cluster_summary.groupby("Cluster").mean(numeric_only=True)
+# grouped_counts = cluster_summary["Cluster"].value_counts().sort_index()
+# print("Cluster sizes:\n", grouped_counts.to_string())
+# print("\nMean feature values and churn rate per cluster:\n", grouped_means.round(4).to_string())
 
 
 
-# --- Part B: Strict 60 / 20 / 20 Split (Train / Validation / Test) ---
-# Prepare feature matrix X from df (excluding target if present)
-#----------------------------------------------------------------
+# # --- Part B: Strict 60 / 20 / 20 Split (Train / Validation / Test) ---
+# # Prepare feature matrix X from df (excluding target if present)
+# #----------------------------------------------------------------
 
-X_full = df.drop(columns=["Churn"], errors="ignore").copy()
+# X_full = df.drop(columns=["Churn"], errors="ignore").copy()
 
-# Convert object/boolean columns if not already numeric
+# # Convert object/boolean columns if not already numeric
 
-X_full = pd.get_dummies(X_full, drop_first=True)
-X_full = X_full.apply(pd.to_numeric, errors="coerce").fillna(0)
+# X_full = pd.get_dummies(X_full, drop_first=True)
+# X_full = X_full.apply(pd.to_numeric, errors="coerce").fillna(0)
 
-# First split: 80% (Train+Val) and 20% (Test - held out until the end)
-X_trainval, X_test_final, y_trainval, y_test_final = train_test_split(
-    X_full, y, test_size=0.20, random_state=42, stratify=y
-)
+# # First split: 80% (Train+Val) and 20% (Test - held out until the end)
+# X_trainval, X_test_final, y_trainval, y_test_final = train_test_split(
+#     X_full, y, test_size=0.20, random_state=42, stratify=y
+# )
 
-# Second split: from the 80%, 75% goes to Train (0.80 * 0.75 = 60%)
-# and 25% goes to Validation (0.80 * 0.25 = 20%)
+# # Second split: from the 80%, 75% goes to Train (0.80 * 0.75 = 60%)
+# # and 25% goes to Validation (0.80 * 0.25 = 20%)
 
-X_train_60, X_val_20, y_train_60, y_val_20 = train_test_split(
-    X_trainval, y_trainval, test_size=0.25, random_state=42, stratify=y_trainval
-)
+# X_train_60, X_val_20, y_train_60, y_val_20 = train_test_split(
+#     X_trainval, y_trainval, test_size=0.25, random_state=42, stratify=y_trainval
+# )
 
-print(
-    f"\n--- Optional B: Split Sizes -> Train: {len(X_train_60)} "
-    f"({len(X_train_60)/len(X_full):.1%}), "
-    f"Val: {len(X_val_20)} ({len(X_val_20)/len(X_full):.1%}), "
-    f"Test: {len(X_test_final)} ({len(X_test_final)/len(X_full):.1%}) ---"
-)
+# print(
+#     f"\n--- Optional B: Split Sizes -> Train: {len(X_train_60)} "
+#     f"({len(X_train_60)/len(X_full):.1%}), "
+#     f"Val: {len(X_val_20)} ({len(X_val_20)/len(X_full):.1%}), "
+#     f"Test: {len(X_test_final)} ({len(X_test_final)/len(X_full):.1%}) ---"
+# )
 
-# Candidate models tuned/selected on VALIDATION set only
+# # Candidate models tuned/selected on VALIDATION set only
 
-candidates = {
-    "LogReg (C=0.1)": Pipeline([
-        ("scaler", StandardScaler()),
-        ("model", LogisticRegression(C=0.1, max_iter=1000, random_state=42)),
-    ]),
-    "LogReg (C=1.0)": Pipeline([
-        ("scaler", StandardScaler()),
-        ("model", LogisticRegression(C=1.0, max_iter=1000, random_state=42)),
-    ]),
-    "DecisionTree (max_depth=4)": DecisionTreeClassifier(max_depth=4, random_state=42),
-    "DecisionTree (max_depth=8)": DecisionTreeClassifier(max_depth=8, random_state=42),
-    "KNN (k=21)": Pipeline([
-        ("scaler", StandardScaler()),
-        ("model", KNeighborsClassifier(n_neighbors=21)),
-    ]),
-}
+# candidates = {
+#     "LogReg (C=0.1)": Pipeline([
+#         ("scaler", StandardScaler()),
+#         ("model", LogisticRegression(C=0.1, max_iter=1000, random_state=42)),
+#     ]),
+#     "LogReg (C=1.0)": Pipeline([
+#         ("scaler", StandardScaler()),
+#         ("model", LogisticRegression(C=1.0, max_iter=1000, random_state=42)),
+#     ]),
+#     "DecisionTree (max_depth=4)": DecisionTreeClassifier(max_depth=4, random_state=42),
+#     "DecisionTree (max_depth=8)": DecisionTreeClassifier(max_depth=8, random_state=42),
+#     "KNN (k=21)": Pipeline([
+#         ("scaler", StandardScaler()),
+#         ("model", KNeighborsClassifier(n_neighbors=21)),
+#     ]),
+# }
 
-val_rows = []
-for name, pipe in candidates.items():
-    pipe.fit(X_train_60, y_train_60)
-    val_pred = pipe.predict(X_val_20)
-    val_rows.append({
-        "Model": name,
-        "Val_Acc": round(accuracy_score(y_val_20, val_pred), 4),
-        "Val_Recall": round(recall_score(y_val_20, val_pred, zero_division=0), 4),
-        "Val_F1": round(f1_score(y_val_20, val_pred, zero_division=0), 4),
-    })
+# val_rows = []
+# for name, pipe in candidates.items():
+#     pipe.fit(X_train_60, y_train_60)
+#     val_pred = pipe.predict(X_val_20)
+#     val_rows.append({
+#         "Model": name,
+#         "Val_Acc": round(accuracy_score(y_val_20, val_pred), 4),
+#         "Val_Recall": round(recall_score(y_val_20, val_pred, zero_division=0), 4),
+#         "Val_F1": round(f1_score(y_val_20, val_pred, zero_division=0), 4),
+#     })
 
-val_df = pd.DataFrame(val_rows).sort_values(by="Val_F1", ascending=False)
-print("\n--- Validation Results (Selection Done Here) ---")
-print(val_df.to_string(index=False))
+# val_df = pd.DataFrame(val_rows).sort_values(by="Val_F1", ascending=False)
+# print("\n--- Validation Results (Selection Done Here) ---")
+# print(val_df.to_string(index=False))
 
-# Select best model based on Validation F1 (or Acc/Recall per goal)
+# # Select best model based on Validation F1 (or Acc/Recall per goal)
 
-best_name = val_df.iloc[0]["Model"]
-best_pipe = candidates[best_name]
+# best_name = val_df.iloc[0]["Model"]
+# best_pipe = candidates[best_name]
 
-# Fit best model on Train (60%) — or Train+Val (80%) after choosing setting on Val —
-# and evaluate on TEST (20%) ONLY ONCE at the very end
+# # Fit best model on Train (60%) — or Train+Val (80%) after choosing setting on Val —
+# # and evaluate on TEST (20%) ONLY ONCE at the very end
 
-best_pipe.fit(X_train_60, y_train_60)
-test_pred_final = best_pipe.predict(X_test_final)
+# best_pipe.fit(X_train_60, y_train_60)
+# test_pred_final = best_pipe.predict(X_test_final)
 
-print(f"\n--- Final Single Evaluation on Held-Out Test Set ({best_name}) ---")
-print(f"Test Accuracy: {accuracy_score(y_test_final, test_pred_final):.4f}")
-print(f"Test Recall (Churn=1): {recall_score(y_test_final, test_pred_final, zero_division=0):.4f}")
-print(f"Test F1 (Churn=1): {f1_score(y_test_final, test_pred_final, zero_division=0):.4f}")
-print(classification_report(y_test_final, test_pred_final, digits=4))
+# print(f"\n--- Final Single Evaluation on Held-Out Test Set ({best_name}) ---")
+# print(f"Test Accuracy: {accuracy_score(y_test_final, test_pred_final):.4f}")
+# print(f"Test Recall (Churn=1): {recall_score(y_test_final, test_pred_final, zero_division=0):.4f}")
+# print(f"Test F1 (Churn=1): {f1_score(y_test_final, test_pred_final, zero_division=0):.4f}")
+# print(classification_report(y_test_final, test_pred_final, digits=4))
+#------------------------------------------------------------------------
 
 
 # Comment of Figure: GoFurther_10.Confusion_matrix.png
+#------------------------------------------------------
 
 
 # --- Optional A: K-Means Cluster Descriptions & Churn (y) Comparison ---
@@ -1189,6 +1198,7 @@ print(classification_report(y_test_final, test_pred_final, digits=4))
 #------------------------ End of Part B with output -----------------------
 
 
+
 #**************************************************************************
 #               Optional: go further - Overview
 #**************************************************************************
@@ -1212,5 +1222,6 @@ print(classification_report(y_test_final, test_pred_final, digits=4))
 
 #   * Single final evaluation on the held-out Test set gave Test Accuracy = 0.7729,
 #     Churn=1 Precision = 0.5985, Recall = 0.4385, and F1 = 0.5062.
+
 
 #-------------------------END of Optional: go further --------------------
