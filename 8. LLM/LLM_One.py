@@ -372,8 +372,8 @@ exercise_9_explanation = (
     "temperature controls how bold those guesses are—low means safe and predictable, while high "
     "makes it more creative and more likely to slip up."
 )
-print("\n=== Exercise 9: Explanation ===")
-print(exercise_9_explanation)
+# print("\n=== Exercise 9: Explanation ===")
+# print(exercise_9_explanation)
 
 
 # Output 9:
@@ -411,9 +411,96 @@ print(exercise_9_explanation)
 # success 
 
 
-Rest of code ...
+# ollama list :
+# Output: 
+# llama3.2:1b                baf6a787fdff    1.3 GB    11 hours ago    
+# llama3.2:latest            a80c4f17acd5    2.0 GB    12 hours ago    
+# nomic-embed-text:latest    0a109f422b47    274 MB    18 hours ago  
 
 
+import time
+
+# Exercise 10 (challenge): Compare llama3.2 vs llama3.2:1b speed and quality
+SMALL_MODEL = "llama3.2:1b"
+models = [MODEL, SMALL_MODEL]
+
+questions = [
+    "Explain the difference between a list and a tuple in Python in two sentences.",
+    "How many times does the letter r appear in the word strawberry?",
+    "Give me three practical tips for debugging code.",
+]
+
+
+def ask_timed(model_name, prompt, temperature=0.0):
+    start = time.perf_counter()
+    response = ollama.chat(
+        model=model_name,
+        messages=[{"role": "user", "content": prompt}],
+        options={"temperature": temperature},
+    )
+    elapsed = time.perf_counter() - start
+    return response.message.content, elapsed
+
+
+# Warm up each model once so model loading time does not skew the first question
+for model_name in models:
+    ask_timed(model_name, "Say ok.")
+
+print("\n=== Exercise 10: Model comparison ===")
+for i, question in enumerate(questions, start=1):
+    print(f"\n--- Question {i}: {question} ---")
+    for model_name in models:
+        answer, duration = ask_timed(model_name, question, temperature=0.0)
+        print(f"[{model_name}] ({duration:.2f}s): {answer}")
+
+# Output 10:
+
+# === Exercise 10: Model comparison ===
+
+# --- Question 1: Explain the difference between a list and a tuple in Python in two sentences. ---
+# [llama3.2] (19.09s): In Python, a list is a collection of items that can be modified after creation, whereas a tuple is an immutable collection of items that cannot be changed once created. This fundamental difference in mutability is the primary distinction between lists and tuples, with lists being more versatile but also potentially more error-prone, and tuples being more predictable but less flexible.
+# [llama3.2:1b] (10.72s): In Python, a list is a mutable, ordered collection of items that can be changed after creation, while a tuple is an immutable, ordered collection of items that cannot be changed after creation. This means that lists can be modified in place, whereas tuples are created with a fixed, unchangeable set of values.
+
+# --- Question 2: How many times does the letter r appear in the word strawberry? ---
+# [llama3.2] (4.33s): The letter "r" appears twice in the word "strawberry".
+# [llama3.2:1b] (3.11s): The letter "r" appears twice in the word "strawberry".
+
+# --- Question 3: Give me three practical tips for debugging code. ---
+# [llama3.2] (100.58s): Here are three practical tips for debugging code:
+
+# 1. **Use a Debugger**: A debugger is a powerful tool that allows you to step through your code line by line, examining variables and expressions at each step. This can help you identify where your code is going wrong. Most programming languages have a built-in debugger, or you can use a third-party tool like Visual Studio Code's built-in debugger.
+
+# Some common debugger features include:
+
+# * Stepping through code: Run your code one line at a time, examining variables and expressions at each step.
+# * Variable inspection: Examine the values of variables at each step.
+# * Breakpoints: Set a breakpoint at a specific line of code, and the debugger will pause execution when it reaches that line.
+
+# 2. **Use Print Statements or Logging**: Print statements or logging can help you understand what's happening in your code. By adding print statements or logging statements, you can see the values of variables at different points in your code, which can help you identify where things are going wrong.
+
+# For example, if you're trying to debug a loop that's not iterating correctly, you might add a print statement inside the loop to see what the loop variable is at each iteration.
+
+# 3. **Use a Debugging Print Statement Pattern**: There's a common debugging print statement pattern that can help you identify where your code is going wrong. The pattern looks like this:
+
+# ```python
+# if some_condition:
+#     print(f"Entering {some_function_name}")
+#     # code that might be causing the problem
+#     print(f"Exiting {some_function_name}")
+# else:
+#     print(f"Skipping {some_function_name}")
+# ```
+
+# This pattern helps you identify where your code is entering and exiting different functions or blocks of code, which can help you understand what's happening and where things might be going wrong.
+
+
+# 1. **Use a debugger**: A debugger is a tool that allows you to step through your code line by line, examine variables, and set breakpoints to pause execution at specific points. Popular debuggers include Visual Studio, Xcode, and gdb. Use a debugger to identify issues, such as infinite loops, incorrect calculations, or unexpected behavior.
+
+# 2. **Write unit tests**: Unit tests are small, isolated functions that verify specific code paths. By writing unit tests, you can ensure that individual components of your code are working correctly and catch bugs early in the development process. Use a testing framework like JUnit or PyUnit to write and run unit tests.
+
+# 3. **Use logging and print statements**: Logging and print statements can help you understand what's happening in your code and identify issues. Use logging libraries like Python's built-in logging module or third-party libraries like Log4j or Logback. Print statements can also help you understand the flow of your code and identify issues. For example, you can use print statements to log the values of variables or print out the results of calculations.
+
+# By following these tips, you can improve your debugging skills and catch bugs earlier in the development process.
 
 
 
