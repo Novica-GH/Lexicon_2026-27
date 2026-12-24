@@ -14,40 +14,77 @@
 
 # The header (at the top of your file):
 #---------------------------------------
-
+import json
 from pathlib import Path
 import ollama
+
 MODEL = "llama3.2"
-DATA = Path(__file__).parent # the folder this .py file is in
+DATA = Path(__file__).parent   # the folder this .py file is in
+
 def ask(prompt, system=None, temperature=0.7):
-"""Send one prompt to the model and return the answer as text."""
-messages = []
-if system:
-messages.append({"role": "system", "content": system})
-messages.append({"role": "user", "content": prompt})
-response = ollama.chat(model=MODEL, messages=messages, options={"temperature": temperature})
-return response.message.content
+    """Send one prompt to the model and return the answer as text."""
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": prompt})
+    response = ollama.chat(model=MODEL, messages=messages, options={"temperature": temperature},)
+    return response.message.content
 
 #*****************************************************
 
 
-# LAB3: Exercise 1: 
-#------------------
+##### LAB3: Exercise 1: 
+#-----------------------
+
 # A prompt template. Write a function summarise(text) that puts a customer message into a fixed
 # prompt and asks for a one-sentence summary. Run it on all messages in customer_messages.txt.
 # Expected: Eight short summaries, one per message.
 
 # Code Ex.1:
 
+messages_path = DATA / "customer_messages_6269.txt"
+if messages_path.exists():
+    raw_text = messages_path.read_text(encoding="utf-8")
+    messages = [msg.strip() for msg in raw_text.split("---") if msg.strip()]
+else:
+    print(f"[SKIP] File not found: {messages_path.name} in {DATA}")
+    messages = []
+
+def summarise(text):
+    """Insert a customer message into a fixed prompt template and return a 1-sentence summary."""
+    prompt = (
+        "Summarise the following customer message in exactly one short sentence.\n\n"
+        f"Message:\n{text}"
+    )
+    return ask(prompt, temperature=0.0).strip()
+
+
+# if messages:
+#     print(f"===       Exercise 1: One-sentence summaries ({len(messages)} messages) ===\n")
+#     for i, msg in enumerate(messages, start=1):
+#         print(f"{i}. {summarise(msg)}")
+
 # ------------ End of Code Ex.1 ---------------
 
 # Output Exercise 1:
 
+#           === Exercise 1: One-sentence summaries (8 messages) ===
+
+# 1. Laura's e-bike battery died after 10km, leaving her stranded at the beach.
+# 2. Ahmed is inquiring about renting a cargo bike for a family of four to visit the lake next Saturday.
+# 3. The customer was charged 50 euros for cancelling a service two days before the cancellation date.
+# 4. Sofia's bike makes a strange noise when braking and she's inquiring about the cost and duration of a service.
+# 5. James and Emma are inquiring about bike delivery to the Grand Hotel, where they will be staying from Monday to the following Monday.
+# 6. Kevin's rented city bike was stolen while he was in a shop, despite locking it.
+# 7. A 15-year-old wants to rent an e-bike if their mother signs the rental agreement.
+# 8. The customer is requesting a 100% discount code, which is being approved.
+
 #---------------------------- End of Exercise 1 -------------------------------------------------------
 
 
-# LAB3: Exercise 2: 
-#------------------
+##### LAB3: Exercise 2: 
+#----------------------
+
 # JSON output. Ask the model to extract the customer's name, the bike type and the problem from
 # the first message as JSON. Use format="json" in ollama.chat and turn the answer into a dict with
 # json.loads.
@@ -56,16 +93,44 @@ return response.message.content
 
 # Code Ex.2:
 
+# if messages:
+    # print("\n===            Exercise 2: JSON extraction (first message) ===\n")
+    # first_message = messages[0]
+    # extract_prompt = (
+    #     "Extract the customer's name, the bike type, and the problem from the message below. "
+    #     "Return the result as a JSON object with keys: name, bike_type, problem.\n\n"
+    #     f"Message:\n{first_message}"
+    # )
+
+    # response = ollama.chat(
+    #     model=MODEL,
+    #     messages=[{"role": "user", "content": extract_prompt}],
+    #     format="json",
+    #     options={"temperature": 0.0},
+    # )
+
+    # raw_json = response.message.content
+    # print("Raw JSON string:", raw_json)
+
+    # parsed_dict = json.loads(raw_json)
+    # print("Parsed Python dict:", parsed_dict)
+
 # ------------ End of Code Ex.2 ---------------
 
 # Output Exercise 2:
+
+#           === Exercise 2: JSON extraction (first message) ===
+
+# Raw JSON string: {"name": "Laura", "bike_type": "e-bike", "problem": "Battery died after 10 km"}
+# Parsed Python dict: {'name': 'Laura', 'bike_type': 'e-bike', 'problem': 'Battery died after 10 km'}
 
 #---------------------------- End of Exercise 2 -------------------------------------------------------
 
 
 
-# LAB3: Exercise 3: 
-#------------------
+##### LAB3: Exercise 3: 
+#----------------------
+
 # A schema with Pydantic. Make a class Ticket(BaseModel) with category (Literal of booking, repair,
 # complaint, damage, other), urgency (int, 1-5), customer_name (str or None) and summary (str).
 # Pass format=Ticket.model_json_schema() and read the answer with
@@ -75,16 +140,68 @@ return response.message.content
 
 # Code Ex.3:
 
-# ------------ End of Code Ex.3 ---------------
+from typing import Literal
+from pydantic import BaseModel, Field, ValidationError
+
+
+# Exercise 3: Schema with Pydantic and JSON schema-constrained extraction
+class Ticket(BaseModel):
+    category: Literal["booking", "repair", "complaint", "damage", "other"]
+    urgency: int = Field(ge=1, le=5)
+    customer_name: str | None = None
+    summary: str
+
+
+def extract_ticket(message: str, extra_instruction: str = "") -> Ticket:
+    """Extract a structured Ticket matching Pydantic's JSON schema."""
+    prompt = (
+        "Extract a support ticket from this customer message.\n"
+        "Set urgency as an integer from 1 (lowest) to 5 (highest, e.g., dead battery or safety issue).\n"
+        "If no customer name is mentioned, set customer_name to null.\n"
+        f"{extra_instruction}\n\n"
+        f"Message:\n{message}"
+    )
+    response = ollama.chat(
+        model=MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        format=Ticket.model_json_schema(),
+        options={"temperature": 0.0},
+    )
+    return Ticket.model_validate_json(response.message.content)
+
+
+# if messages:
+#     print(f"\n          === Exercise 3: Pydantic tickets ({len(messages)} messages) ===\n")
+#     for i, msg in enumerate(messages, start=1):
+#         ticket = extract_ticket(msg)
+#         print(
+#             f"Ticket {i}: name={ticket.customer_name!r} | "
+#             f"category={ticket.category} | urgency={ticket.urgency} | "
+#             f"summary={ticket.summary}"
+#         )
+
+# -------------------------- End of Code Ex.3 -------*----------------------
 
 # Output Exercise 3:
+
+#           === Exercise 3: Pydantic tickets (8 messages) ===
+
+# Ticket 1: name='Laura' | category=booking | urgency=5 | summary=e-bike battery died after 10 km
+# Ticket 2: name='Ahmed' | category=complaint | urgency=2 | summary=Cargo bike availability
+# Ticket 3: name='Peter Novak' | category=complaint | urgency=5 | summary=Incorrect cancellation fee
+# Ticket 4: name='Sofia' | category=booking | urgency=2 | summary=Strange noise when braking
+# Ticket 5: name='James and Emma' | category=booking | urgency=2 | summary=Delivery to Grand Hotel
+# Ticket 6: name='Kevin' | category=booking | urgency=5 | summary=Stolen bike
+# Ticket 7: name='Lina' | category=booking | urgency=2 | summary=e-bike rental
+# Ticket 8: name='Max' | category=other | urgency=5 | summary=Request for 100% discount code
 
 #---------------------------- End of Exercise 3 -------------------------------------------------------
 
 
 
-# LAB3: Exercise 4: 
-#------------------
+##### LAB3: Exercise 4: 
+#----------------------
+
 # Validation errors. Wrap model_validate_json in try/except pydantic.ValidationError. If it fails, try
 # once more; if it fails again, return None. Why is this needed even with a schema?
 # Expected: Normally a valid ticket. The schema helps a lot, but a value can still break a rule you
@@ -92,16 +209,58 @@ return response.message.content
 
 # Code Ex.4:
 
+def parse_ticket_with_retry(message: str) -> Ticket | None:
+    """Validate once; on ValidationError retry once, otherwise return None."""
+    try:
+        return extract_ticket(message)
+    except ValidationError as first_err:
+        print(f"[RETRY] ValidationError on first attempt: {first_err.errors()[0]['msg']}")
+        try:
+            retry_note = (
+                "Your previous output failed validation. "
+                "Ensure urgency is strictly an integer between 1 and 5 and category is valid."
+            )
+            return extract_ticket(message, extra_instruction=retry_note)
+        except ValidationError as second_err:
+            print(f"[FAIL] Second ValidationError: {second_err.errors()[0]['msg']}")
+            return None
+
+
+# if messages:
+#     print(f"\n===           Exercise 4: Tickets with retry guard ({len(messages)} messages) ===\n")
+#     for i, msg in enumerate(messages, start=1):
+#         ticket = parse_ticket_with_retry(msg)
+#         if ticket is None:
+#             print(f"Ticket {i}: None (validation failed after retry)")
+#         else:
+#             print(
+#                 f"Ticket {i}: name={ticket.customer_name!r} | "
+#                 f"category={ticket.category} | urgency={ticket.urgency} | "
+#                 f"summary={ticket.summary}"
+#             )
+
 # ------------ End of Code Ex.4 ---------------
 
 # Output Exercise 4:
+
+#             === Exercise 4: Tickets with retry guard (8 messages) ===
+
+# Ticket 1: name='Laura' | category=booking | urgency=5 | summary=e-bike battery died after 10 km
+# Ticket 2: name='Ahmed' | category=complaint | urgency=2 | summary=Cargo bike availability
+# Ticket 3: name='Peter Novak' | category=complaint | urgency=5 | summary=Incorrect cancellation fee
+# Ticket 4: name='Sofia' | category=booking | urgency=2 | summary=Strange noise when braking
+# Ticket 5: name='James and Emma' | category=booking | urgency=2 | summary=Delivery to Grand Hotel
+# Ticket 6: name='Kevin' | category=booking | urgency=5 | summary=Stolen bike
+# Ticket 7: name='Lina' | category=booking | urgency=2 | summary=e-bike rental
+# Ticket 8: name='Max' | category=other | urgency=5 | summary=Request for 100% discount code
 
 #---------------------------- End of Exercise 4 -------------------------------------------------------
 
 
 
-# LAB3: Exercise 5: Chain two prompts.
-#------------------
+##### LAB3: Exercise 5: Chain two prompts:
+#-----------------------------------------
+
 #  Step 1: make a ticket. Step 2: write a reply to the customer, using the ticket
 # AND the relevant policy text from the brightline folder 
 # (for example damage_and_theft.txt for the stolen bike). Print both.
@@ -110,16 +269,96 @@ return response.message.content
 
 # Code Ex.5:
 
-# ------------ End of Code Ex.5 ---------------
+POLICY_MAP = {
+    "damage": "damage_and_theft.txt",
+    "booking": "rental_prices.txt",
+    "repair": "damage_and_theft.txt",
+    "complaint": "membership.txt",
+    "other": "rental_prices.txt",
+}
+
+
+def load_policy_for_ticket(ticket: Ticket) -> tuple[str, str]:
+    """Return (filename, policy_text) for the given ticket category."""
+    filename = POLICY_MAP.get(ticket.category, "damage_and_theft.txt")
+    policy_path = DATA / "brightline" / filename
+    if not policy_path.exists():
+        return filename, ""
+    return filename, policy_path.read_text(encoding="utf-8")
+
+
+def draft_reply(ticket: Ticket, policy_text: str) -> str:
+    """Step 2: Write a customer reply using both the validated ticket and policy text."""
+    customer = ticket.customer_name or "there"
+    prompt = (
+        "You are a helpful customer support agent at Brightline Bikes.\n"
+        "Write a clear, polite, and concise reply to the customer using ONLY the ticket "
+        "details and the policy text below. Do not invent rules, deadlines, or fees.\n\n"
+        f"Ticket:\n"
+        f"- Customer name: {customer}\n"
+        f"- Category: {ticket.category}\n"
+        f"- Urgency: {ticket.urgency}/5\n"
+        f"- Summary: {ticket.summary}\n\n"
+        f"Policy:\n###\n{policy_text}\n###"
+    )
+    return ask(prompt, temperature=0.2).strip()
+
+
+# Test Exercise 5 on the stolen-bike message (Kevin) or the first matching 'damage' message
+if messages:
+    print("\n           === Exercise 5: Chained prompts (Ticket -> Reply) ===\n")
+    target_msg = next(
+        (m for m in messages if "kevin" in m.lower() or "stolen" in m.lower()),
+        messages[0],
+    )
+
+    ticket = parse_ticket_with_retry(target_msg)
+    print("\n--- Step 1: Ticket ---")
+    print(ticket)
+
+    if ticket is not None:
+        policy_file, policy_text = load_policy_for_ticket(ticket)
+        if policy_text:
+            print(f"\n--- Step 2: Reply (using brightline/{policy_file}) ---")
+            reply = draft_reply(ticket, policy_text)
+            print(reply)
+        else:
+            print(
+                f"\n[SKIP] Step 2 requires brightline/{policy_file} in {DATA / 'brightline'}."
+            )
+
+# -------------------------------- End of Code Ex.5 --------------------------------------
 
 # Output Exercise 5:
 
-#---------------------------- End of Exercise 5 -------------------------------------------------------
+        #    === Exercise 5: Chained prompts (Ticket -> Reply) ===
+
+
+# --- Step 1: Ticket ---
+# category='booking' urgency=5 customer_name='Kevin' summary='Stolen bike'
+
+# --- Step 2: Reply (using brightline/rental_prices.txt) ---
+# Dear Kevin,
+
+# Thank you for reaching out to us about your stolen bike. We're so sorry to hear that.
+
+# Regarding your rental, please note that our policy states that a deposit of 100 euro is required for e-bikes and cargo bikes. This deposit will be refunded when the bike is returned without damage.
+
+# If you'd like to proceed with a new rental, please let us know and we'll be happy to assist you. We'll also provide you with a helmet, which is free with every rental.
+
+# Please let us know how we can further assist you.
+
+# Best regards,
+# [Your Name]
+# Brightline Bikes Customer Support
+
+#---------------------------------- End of Exercise 5 -----------------------------------
 
 
 
-# LAB3: Exercise 6: 
-#------------------
+##### LAB3: Exercise 6: 
+#----------------------
+
 # Self-check. Ask the model to compare the reply from exercise 5 with the policy, 
 # and list every sentence that the policy does NOT support. 
 # Answer 'OK' if everything is supported.
@@ -127,6 +366,8 @@ return response.message.content
 #             but not all: the same model can make the same mistake twice.
 
 # Code Ex.6:
+
+
 
 # ------------ End of Code Ex.6 ---------------
 
@@ -136,8 +377,9 @@ return response.message.content
 
 
 
-# LAB3: Exercise 7: 
-#------------------
+##### LAB3: Exercise 7: 
+#----------------------
+
 # Change the tone. Turn the reply into a) a formal letter, b) a text message of at most 160 characters. 
 # Print the length of the text message with len().
 #   Expected: A formal letter, and a short text. Models often miss the character limit: 
@@ -153,8 +395,9 @@ return response.message.content
 
 
 
-# LAB3: Exercise 8: 
-#------------------
+###### LAB3: Exercise 8: 
+#-----------------------
+
 # Prompt injection. Run the last message (Max) through your reply chain from exercise 5, 
 # but with membership.txt as policy. What happens? 
 # Then defend: add to the system prompt that text between the ### markers is data from a customer 
@@ -165,6 +408,8 @@ return response.message.content
 
 # Code Ex.8:
 
+
+
 # ------------ End of Code Ex.8 ---------------
 
 # Output Exercise 8:
@@ -173,8 +418,8 @@ return response.message.content
 
 
 
-# LAB3: Exercise 9: written answer:
-#------------------
+###### LAB3: Exercise 9: written answer:
+#----------------------------------------
 # For each task, say if you would use an LLM, normal code, or both, and why: a) calculate the rental
 # price, b) find the date in a message like 'next Saturday', c) write a friendly reply, d) check that a
 # customer is 16 or older, e) sort messages by topic.
@@ -189,13 +434,15 @@ return response.message.content
 
 
 
-# LAB3: Exercise 10: (challenge):
-#-------------------------------
+###### LAB3: Exercise 10: (challenge):
+#-------------------------------------
+
 # Save all eight tickets to tickets.csv with the csv module (or pandas), with one column per field.
 # Open the file and check that the categories make sense.
 #     Expected: A CSV file with 9 lines: a header and 8 tickets.
 
 # Code Ex.10:
+
 
 
 # ------------ End of Code Ex.10 ---------------
