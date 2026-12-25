@@ -367,7 +367,25 @@ if messages:
 
 # Code Ex.6:
 
+def self_check_reply(reply_text: str, policy_text: str) -> str:
+    """Compare a drafted reply against policy and list unsupported sentences, or return 'OK'."""
+    prompt = (
+        "You are a strict fact-checker. Compare the customer reply below with the policy text.\n"
+        "List every sentence in the reply that makes a claim, promise, fee, or deadline NOT "
+        "supported by the policy text.\n"
+        "If every factual claim in the reply is supported by the policy, respond with exactly: OK\n\n"
+        f"Policy:\n###\n{policy_text}\n###\n\n"
+        f"Reply:\n###\n{reply_text}\n###"
+    )
+    return ask(prompt, temperature=0.0).strip()
 
+
+print("\n=== Exercise 6: Self-check against policy ===")
+if "reply" in globals() and reply and "policy_text" in globals() and policy_text:
+    check_result = self_check_reply(reply, policy_text)
+    print(check_result)
+else:
+    print("[SKIP] Exercise 6 requires the generated reply and policy_text from Exercise 5.")
 
 # ------------ End of Code Ex.6 ---------------
 
@@ -387,6 +405,55 @@ if messages:
 
 # Code Ex.7:
 
+def rewrite_as_formal_letter(reply_text: str) -> str:
+    """Rewrite a customer reply as a formal business letter."""
+    prompt = (
+        "Rewrite the customer reply below as a formal business letter. "
+        "Keep all facts, deadlines, and fees exactly the same.\n\n"
+        f"Reply:\n###\n{reply_text}\n###"
+    )
+    return ask(prompt, temperature=0.2).strip()
+
+
+def rewrite_as_sms(reply_text: str, max_chars: int = 160) -> str:
+    """Rewrite a customer reply as an SMS of at most max_chars characters."""
+    prompt = (
+        f"Rewrite the customer reply below as a friendly SMS text message "
+        f"of at most {max_chars} characters (including spaces). "
+        "Keep the key facts (24h police report, fee) and output only the SMS text.\n\n"
+        f"Reply:\n###\n{reply_text}\n###"
+    )
+    sms = ask(prompt, temperature=0.0).strip()
+
+    # Check the limit in code; ask once more to shorten if too long
+    if len(sms) > max_chars:
+        shorten_prompt = (
+            f"This SMS is {len(sms)} characters, which is too long. "
+            f"Shorten it to at most {max_chars} characters while keeping the key facts. "
+            f"Output only the shortened SMS:\n\n{sms}"
+        )
+        sms = ask(shorten_prompt, temperature=0.0).strip()
+
+    # Final safety guard in case the model still exceeds the limit
+    if len(sms) > max_chars:
+        sms = sms[: max_chars - 3].rstrip() + "..."
+
+    return sms
+
+
+print("\n=== Exercise 7: Change the tone ===")
+if "reply" in globals() and reply:
+    print("\n--- 7a: Formal letter ---")
+    formal_letter = rewrite_as_formal_letter(reply)
+    print(formal_letter)
+
+    print("\n--- 7b: SMS (max 160 chars) ---")
+    sms_text = rewrite_as_sms(reply, max_chars=160)
+    print(sms_text)
+    print(f"Length: {len(sms_text)} characters")
+else:
+    print("[SKIP] Exercise 7 requires the generated reply from Exercise 5.")
+    
 # ------------ End of Code Ex.7 ---------------
 
 # Output Exercise 7:
