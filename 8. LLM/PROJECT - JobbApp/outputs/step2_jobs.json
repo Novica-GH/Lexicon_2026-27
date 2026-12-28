@@ -1,0 +1,102 @@
+{
+  "01_greenleaf_junior_python.txt": {
+    "title": "Junior Python Developer",
+    "company": "Greenleaf Logistics",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "02_lumen_data_analyst.txt": {
+    "title": "Data Analyst",
+    "company": "Lumen Retail",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": "$3800-$4300/month (JSON null)",
+    "deadline": "JSON null"
+  },
+  "03_cobalt_senior_backend.txt": {
+    "title": "Senior Backend Engineer - Cobalt Finance",
+    "company": "Cobalt Finance",
+    "level": "senior",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "04_bluepeak_ml_engineer.txt": {
+    "title": "Machine Learning Engineer - Bluepeak Energy",
+    "company": "Bluepeak Energy",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "05_harbor_it_support.txt": {
+    "title": "IT Support Technician",
+    "company": "Harbor Health Clinic",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "06_pixelforge_junior_web.txt": {
+    "title": "Junior Web Developer",
+    "company": "Pixelforge Studios",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": "$3000/month",
+    "deadline": null
+  },
+  "07_atlas_ai_chatbot.txt": {
+    "title": "AI Chatbot Developer - Atlas Learning",
+    "company": "Atlas Learning",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "08_orbit_python_junior_es.txt": {
+    "title": "Desarrollador/a Python Junior - Orbit Games",
+    "company": "Orbit Games",
+    "level": "junior",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "09_solace_tech_ninja.txt": {
+    "title": "Tech Ninja Wanted",
+    "company": "Solace Care",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  },
+  "10_riverbank_bi_developer.txt": {
+    "title": "Business Intelligence Developer",
+    "company": "Riverbank Insurance",
+    "level": "unknown",
+    "remote": "unknown",
+    "must_have": [],
+    "nice_to_have": [],
+    "salary": null,
+    "deadline": null
+  }
+}
