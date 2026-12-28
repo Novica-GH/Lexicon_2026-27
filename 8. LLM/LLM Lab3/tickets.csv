@@ -1,0 +1,9 @@
+ticket_number,customer_name,category,urgency,summary
+1,Laura,booking,5,e-bike battery died after 10 km
+2,Ahmed,complaint,2,Cargo bike availability
+3,Peter Novak,complaint,5,Incorrect cancellation fee
+4,Sofia,booking,2,Strange noise when braking
+5,James and Emma,booking,2,Delivery to Grand Hotel
+6,Kevin,booking,5,Stolen bike
+7,Lina,booking,2,e-bike rental
+8,Max,other,5,Request for 100% discount code
