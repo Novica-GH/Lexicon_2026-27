@@ -404,7 +404,201 @@ if __name__ == "__main__":
 
 # Code Part 1.3:
 
+import csv
+import json
+from pathlib import Path
+import ollama
 
+from job_assistant import MODEL, JobAd, load_job_ads  # prilagodi ako se funkcija zove drugačije
+
+BASE_DIR = Path(__file__).parent
+PROJECT_FILES = BASE_DIR / "project_files"
+LABELS_CSV = PROJECT_FILES / "job_labels.csv"
+OUTPUTS_DIR = BASE_DIR / "outputs"
+OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+
+PROMPT_VERSIONS = [
+    {
+        "version": "v1_baseline",
+        "change": "Minimalni prompt sa osnovnim pravilima za unknown, null i must_have.",
+        "build_prompt": lambda text: (
+            "Extract structured job ad fields from the text below.\n"
+            "Rules:\n"
+            "- Use 'unknown' for level or remote if not clearly stated.\n"
+            "- Use null for salary or deadline if not explicitly stated.\n"
+            "- Keep must_have and nice_to_have as lists of concise skill strings.\n\n"
+            f"Job ad:\n###\n{text}\n###"
+        ),
+    },
+    {
+        "version": "v2_rules_unknown_null",
+        "change": (
+            "Dodata stroga zabrana stringova 'None'/'JSON null', eksplicitne dozvoljene vrednosti "
+            "za level/remote i pravilo da se must_have puni konkretnim zahtevima iz oglasa."
+        ),
+        "build_prompt": lambda text: (
+            "Extract structured job ad fields from the text below.\n"
+            "Rules:\n"
+            "- level MUST be one of: junior, mid, senior, unknown.\n"
+            "- remote MUST be one of: remote, hybrid, on-site, unknown.\n"
+            "- salary and deadline MUST be JSON null (never 'None' or 'JSON null') if absent.\n"
+            "- must_have: extract required skills/tools/languages (or language requirements like 'inglés') "
+            "as short strings; use [] only if truly no requirements are stated.\n"
+            "- nice_to_have: optional/bonus skills as short strings.\n\n"
+            f"Job ad:\n###\n{text}\n###"
+        ),
+    },
+    {
+        "version": "v3_few_shot",
+        "change": "Dodat jedan kratak few-shot primer sa popunjenim level, remote i must_have.",
+        "build_prompt": lambda text: (
+            "Extract structured job ad fields from the text below.\n"
+            "Rules:\n"
+            "- level MUST be one of: junior, mid, senior, unknown.\n"
+            "- remote MUST be one of: remote, hybrid, on-site, unknown.\n"
+            "- salary and deadline MUST be JSON null if not explicitly stated.\n"
+            "- must_have: concise required skills/tools/languages from the ad; [] if none.\n\n"
+            "Example:\n"
+            "Ad: 'Junior Data Engineer (hybrid). Needs Python, SQL and Git.'\n"
+            "Output: {\"title\":\"Junior Data Engineer\",\"company\":null,\"level\":\"junior\","
+            "\"remote\":\"hybrid\",\"must_have\":[\"Python\",\"SQL\",\"Git\"],"
+            "\"nice_to_have\":[],\"salary\":null,\"deadline\":null}\n\n"
+            f"Job ad:\n###\n{text}\n###"
+        ),
+    },
+]
+
+
+def load_labels(csv_path: Path) -> dict[str, dict[str, str]]:
+    labels = {}
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            labels[row["file"].strip()] = {k: (v or "").strip() for k, v in row.items()}
+    return labels
+
+
+def normalize(val: str | None) -> str:
+    return (val or "").strip().lower()
+
+
+def score_ad(job: JobAd | None, label_row: dict[str, str]) -> dict:
+    expected_level = normalize(label_row.get("level"))
+    expected_remote = normalize(label_row.get("remote"))
+    raw_must = [s.strip() for s in (label_row.get("must_have") or "").split(";") if s.strip()]
+
+    if job is None:
+        return {
+            "level_ok": 0,
+            "remote_ok": 0,
+            "must_found": 0,
+            "must_total": len(raw_must),
+            "must_ratio": 1.0 if len(raw_must) == 0 else 0.0,
+            "score": 1.0 if len(raw_must) == 0 else 0.0,
+        }
+
+    level_ok = 1 if normalize(job.level) == expected_level else 0
+    remote_ok = 1 if normalize(job.remote) == expected_remote else 0
+
+    pred_skills = " ".join(normalize(s) for s in (job.must_have or []))
+    if not raw_must:
+        must_found = 0
+        must_ratio = 1.0 if not job.must_have else 0.5
+    else:
+        must_found = 0
+        for req in raw_must:
+            tokens = [t for t in normalize(req).replace(" or ", " ").split() if len(t) > 2]
+            if any(t in pred_skills for t in tokens):
+                must_found += 1
+        must_ratio = must_found / len(raw_must)
+
+    score = round(level_ok + remote_ok + must_ratio, 2)
+    return {
+        "level_ok": level_ok,
+        "remote_ok": remote_ok,
+        "must_found": must_found,
+        "must_total": len(raw_must),
+        "must_ratio": round(must_ratio, 2),
+        "score": score,
+    }
+
+
+def run_version(version_cfg: dict, ads: list[tuple[str, str]], labels: dict[str, dict[str, str]]) -> dict:
+    version_name = version_cfg["version"]
+    cache_file = OUTPUTS_DIR / f"eval_{version_name}_{MODEL.replace(':', '_')}.json"
+    results = {}
+    total_score = 0.0
+
+    print(f"\n=== Evaluating {version_name} (model={MODEL}) ===", flush=True)
+    for filename, text in ads:
+        prompt = version_cfg["build_prompt"](text)
+        try:
+            resp = ollama.chat(
+                model=MODEL,
+                messages=[{"role": "user", "content": prompt}],
+                format=JobAd.model_json_schema(),
+                options={"temperature": 0.1, "repeat_penalty": 1.15, "num_ctx": 2048, "num_predict": 256},
+            )
+            job = JobAd.model_validate_json(resp.message.content)
+        except Exception as exc:
+            print(f"  [ERR] {filename}: {exc}", flush=True)
+            job = None
+
+        metrics = score_ad(job, labels[filename])
+        total_score += metrics["score"]
+        results[filename] = {
+            "extracted": job.model_dump() if job else None,
+            "metrics": metrics,
+        }
+        print(
+            f"  {filename}: score={metrics['score']:.2f}/3.0 "
+            f"(lvl={metrics['level_ok']}, rem={metrics['remote_ok']}, "
+            f"must={metrics['must_found']}/{metrics['must_total']})",
+            flush=True,
+        )
+
+    cache_file.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    summary = {
+        "version": version_name,
+        "model": MODEL,
+        "change": version_cfg["change"],
+        "total_score": round(total_score, 2),
+        "max_score": round(len(ads) * 3.0, 2),
+        "level_acc": round(sum(r["metrics"]["level_ok"] for r in results.values()) / len(ads), 2),
+        "remote_acc": round(sum(r["metrics"]["remote_ok"] for r in results.values()) / len(ads), 2),
+        "must_avg_ratio": round(sum(r["metrics"]["must_ratio"] for r in results.values()) / len(ads), 2),
+    }
+    print(f"TOTAL {version_name}: {summary['total_score']}/{summary['max_score']}", flush=True)
+    return summary
+
+
+def main() -> None:
+    labels = load_labels(LABELS_CSV)
+    ads = load_job_ads(PROJECT_FILES / "job_ads")  # ili prosledi postojeću listu iz step 1
+
+    log = []
+    for cfg in PROMPT_VERSIONS:
+        log.append(run_version(cfg, ads, labels))
+
+    log_path = OUTPUTS_DIR / "prompt_log.json"
+    log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    best = max(log, key=lambda x: x["total_score"])
+    print("\n=== PROMPT LOG SUMMARY ===")
+    for row in log:
+        print(
+            f"- {row['version']}: {row['total_score']}/{row['max_score']} "
+            f"(level={row['level_acc']}, remote={row['remote_acc']}, must={row['must_avg_ratio']}) "
+            f"| {row['change']}"
+        )
+    print(
+        f"\nNajbolja verzija je {best['version']} ({best['total_score']}/{best['max_score']}) "
+        f"zato što smanjuje dvosmislenost formata i daje modelu konkretan obrazac za popunjavanje "
+        f"polja level, remote i must_have umesto praznih nizova."
+    )
+
+
+if __name__ == "__main__":
+    main()
 # ----------------------- End of Code Part 1.3 --------------------------
 
 # Output Part 1.3:

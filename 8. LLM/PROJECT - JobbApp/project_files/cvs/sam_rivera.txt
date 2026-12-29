@@ -2,7 +2,8 @@ Sam Rivera
 Junior developer
 
 Profile
-I recently finished a one-year training programme in IT and AI development. Before that I worked for four years in logistics, where I learned to plan, solve problems under time pressure and lead a team.
+I recently finished a one-year training programme in IT and AI development. 
+Before that I worked for four years in logistics, where I learned to plan, solve problems under time pressure and lead a team.
 
 Skills
 Python, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, MongoDB.

@@ -2,7 +2,8 @@ Jordan Lee
 Data analyst (career changer)
 
 Profile
-After six years as a store manager I want to work with data full time. In my last job I used sales data every week to plan staff and orders.
+After six years as a store manager I want to work with data full time. 
+In my last job I used sales data every week to plan staff and orders.
 
 Skills
 Excel (advanced: pivot tables, formulas), SQL, Power BI, Python (pandas, basics), presenting to groups.
