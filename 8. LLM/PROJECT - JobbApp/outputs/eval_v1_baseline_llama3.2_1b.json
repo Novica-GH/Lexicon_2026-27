@@ -1,0 +1,219 @@
+{
+  "01_greenleaf_junior_python.txt": {
+    "extracted": {
+      "title": "Junior Python Developer",
+      "company": "Greenleaf Logistics",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 3,
+      "must_ratio": 0.0,
+      "score": 0.0
+    }
+  },
+  "02_lumen_data_analyst.txt": {
+    "extracted": {
+      "title": "Data Analyst",
+      "company": "Lumen Retail",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [
+        "SQL",
+        "Excel"
+      ],
+      "nice_to_have": [
+        "Power BI",
+        "Python or R",
+        "statistics",
+        "A/B testing"
+      ],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 0,
+      "must_found": 2,
+      "must_total": 4,
+      "must_ratio": 0.5,
+      "score": 1.5
+    }
+  },
+  "03_cobalt_senior_backend.txt": {
+    "extracted": {
+      "title": "Senior Backend Engineer",
+      "company": "Cobalt Finance",
+      "level": "senior",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 4,
+      "must_ratio": 0.0,
+      "score": 1.0
+    }
+  },
+  "04_bluepeak_ml_engineer.txt": {
+    "extracted": {
+      "title": "Machine Learning Engineer",
+      "company": "Bluepeak Energy",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [
+        "Python",
+        "pandas",
+        "scikit-learn"
+      ],
+      "nice_to_have": [
+        "PyTorch",
+        "time series"
+      ],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 3,
+      "must_total": 4,
+      "must_ratio": 0.75,
+      "score": 0.75
+    }
+  },
+  "05_harbor_it_support.txt": {
+    "extracted": {
+      "title": "IT Support Technician",
+      "company": "Harbor Health Clinic",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [
+        "knowledge of Windows"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 1,
+      "must_total": 3,
+      "must_ratio": 0.33,
+      "score": 0.33
+    }
+  },
+  "06_pixelforge_junior_web.txt": {
+    "extracted": {
+      "title": "Junior Web Developer",
+      "company": "Pixelforge Studios",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 4,
+      "must_ratio": 0.0,
+      "score": 0.0
+    }
+  },
+  "07_atlas_ai_chatbot.txt": {
+    "extracted": {
+      "title": "AI Chatbot Developer - Atlas Learning",
+      "company": "Atlas Learning",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 3,
+      "must_ratio": 0.0,
+      "score": 0.0
+    }
+  },
+  "08_orbit_python_junior_es.txt": {
+    "extracted": {
+      "title": "Desarrollador/a Python Junior",
+      "company": "Orbit Games",
+      "level": "junior",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 4,
+      "must_ratio": 0.0,
+      "score": 1.0
+    }
+  },
+  "09_solace_tech_ninja.txt": {
+    "extracted": {
+      "title": "Tech Ninja Wanted",
+      "company": "Solace Care",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 1,
+      "must_found": 0,
+      "must_total": 0,
+      "must_ratio": 1.0,
+      "score": 3.0
+    }
+  },
+  "10_riverbank_bi_developer.txt": {
+    "extracted": {
+      "title": "Business Intelligence Developer",
+      "company": "Riverbank Insurance",
+      "level": "unknown",
+      "remote": "unknown",
+      "must_have": [],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 4,
+      "must_ratio": 0.0,
+      "score": 0.0
+    }
+  }
+}

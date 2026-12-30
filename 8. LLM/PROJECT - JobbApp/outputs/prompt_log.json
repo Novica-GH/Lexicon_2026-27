@@ -1,0 +1,32 @@
+[
+  {
+    "version": "v1_baseline",
+    "model": "llama3.2:1b",
+    "change": "Minimal baseline prompt with basic rules for unknown, null, and must_have.",
+    "total_score": 7.58,
+    "max_score": 30.0,
+    "level_acc": 0.4,
+    "remote_acc": 0.1,
+    "must_avg_ratio": 0.26
+  },
+  {
+    "version": "v2_rules_unknown_null",
+    "model": "llama3.2:1b",
+    "change": "Added strict enum rules for level/remote, forbade string 'None'/'JSON null' values, and instructed must_have to capture concrete skills/requirements including non-English terms.",
+    "total_score": 10.0,
+    "max_score": 30.0,
+    "level_acc": 0.7,
+    "remote_acc": 0.2,
+    "must_avg_ratio": 0.1
+  },
+  {
+    "version": "v3_few_shot",
+    "model": "llama3.2:1b",
+    "change": "Added one concise few-shot example showing populated level, remote, and must_have fields.",
+    "total_score": 20.5,
+    "max_score": 30.0,
+    "level_acc": 0.6,
+    "remote_acc": 0.6,
+    "must_avg_ratio": 0.85
+  }
+]

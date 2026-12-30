@@ -1,0 +1,245 @@
+{
+  "01_greenleaf_junior_python.txt": {
+    "extracted": {
+      "title": "Junior Data Engineer",
+      "company": "",
+      "level": "junior",
+      "remote": "hybrid",
+      "must_have": [
+        "Python",
+        "SQL",
+        "Git"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 1,
+      "must_found": 3,
+      "must_total": 3,
+      "must_ratio": 1.0,
+      "score": 3.0
+    }
+  },
+  "02_lumen_data_analyst.txt": {
+    "extracted": {
+      "title": "Data Analyst",
+      "company": "",
+      "level": "junior",
+      "remote": "unknown",
+      "must_have": [
+        "SQL",
+        "Excel",
+        "Power BI",
+        "Python",
+        "R"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 4,
+      "must_total": 4,
+      "must_ratio": 1.0,
+      "score": 1.0
+    }
+  },
+  "03_cobalt_senior_backend.txt": {
+    "extracted": {
+      "title": "Senior Backend Engineer",
+      "company": "",
+      "level": "senior",
+      "remote": "on-site",
+      "must_have": [
+        "Java",
+        "Go"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 1,
+      "must_found": 1,
+      "must_total": 4,
+      "must_ratio": 0.25,
+      "score": 2.25
+    }
+  },
+  "04_bluepeak_ml_engineer.txt": {
+    "extracted": {
+      "title": "Machine Learning Engineer",
+      "company": ",",
+      "level": "mid",
+      "remote": "hybrid",
+      "must_have": [
+        "Python",
+        "pandas",
+        "scikit-learn",
+        "model deployment",
+        "PyTorch"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 1,
+      "must_found": 4,
+      "must_total": 4,
+      "must_ratio": 1.0,
+      "score": 3.0
+    }
+  },
+  "05_harbor_it_support.txt": {
+    "extracted": {
+      "title": "IT Support Technician",
+      "company": "",
+      "level": "unknown",
+      "remote": "on-site",
+      "must_have": [
+        "Windows",
+        "basic networking",
+        "customer service"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 1,
+      "must_found": 3,
+      "must_total": 3,
+      "must_ratio": 1.0,
+      "score": 2.0
+    }
+  },
+  "06_pixelforge_junior_web.txt": {
+    "extracted": {
+      "title": "Junior Web Developer",
+      "company": "",
+      "level": "junior",
+      "remote": "on-site",
+      "must_have": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "React"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 0,
+      "must_found": 4,
+      "must_total": 4,
+      "must_ratio": 1.0,
+      "score": 2.0
+    }
+  },
+  "07_atlas_ai_chatbot.txt": {
+    "extracted": {
+      "title": "AI Chatbot Developer",
+      "company": "",
+      "level": "unknown",
+      "remote": "on-site",
+      "must_have": [
+        "Python",
+        "LLM APIs",
+        "prompt engineering"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 0,
+      "must_found": 3,
+      "must_total": 3,
+      "must_ratio": 1.0,
+      "score": 1.0
+    }
+  },
+  "08_orbit_python_junior_es.txt": {
+    "extracted": {
+      "title": "Desarrollador/a Python Junior",
+      "company": "",
+      "level": "junior",
+      "remote": "hybrid",
+      "must_have": [
+        "Python",
+        "SQL",
+        "Git"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 1,
+      "must_found": 3,
+      "must_total": 4,
+      "must_ratio": 0.75,
+      "score": 2.75
+    }
+  },
+  "09_solace_tech_ninja.txt": {
+    "extracted": {
+      "title": "Tech Ninja Wanted",
+      "company": "",
+      "level": "unknown",
+      "remote": "on-site",
+      "must_have": [
+        ""
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 1,
+      "remote_ok": 0,
+      "must_found": 0,
+      "must_total": 0,
+      "must_ratio": 0.5,
+      "score": 1.5
+    }
+  },
+  "10_riverbank_bi_developer.txt": {
+    "extracted": {
+      "title": "Business Intelligence Developer",
+      "company": "",
+      "level": "unknown",
+      "remote": "on-site",
+      "must_have": [
+        "SQL",
+        "data modelling",
+        "ETL",
+        "Power BI"
+      ],
+      "nice_to_have": [],
+      "salary": null,
+      "deadline": null
+    },
+    "metrics": {
+      "level_ok": 0,
+      "remote_ok": 1,
+      "must_found": 4,
+      "must_total": 4,
+      "must_ratio": 1.0,
+      "score": 2.0
+    }
+  }
+}

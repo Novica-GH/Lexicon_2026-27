@@ -72,9 +72,14 @@ REFRESH_CACHE = "--refresh" in sys.argv
 DATA = Path(__file__).parent          # ...\PROJECT - JobbApp
 FILES_DIR = DATA / "project_files"    # ...\PROJECT - JobbApp\project_files
 
+OUTPUTS_DIR = DATA / "outputs"        # ...\PROJECT - JobbApp\outputs
+OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)  # Ensure the outputs directory exists.
+
+
 JOB_ADS_DIR = FILES_DIR / "job_ads"
 CVS_DIR = FILES_DIR / "cvs"
 LABELS_CSV = FILES_DIR / "job_labels.csv"
+
 
 
 def ask(prompt: str, system: str | None = None, temperature: float = 0.0) -> str:
@@ -117,9 +122,18 @@ def load_labels(csv_path: Path = LABELS_CSV) -> list[dict[str, str]]:
     """Load ground-truth labels from job_labels.csv."""
     if not csv_path.exists():
         return []
-    with csv_path.open("r", newline="", encoding="utf-8") as f:
+    with csv_path.open("r", newline="", encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
-    
+
+# Added för step 3
+def load_labels_by_file(csv_path: Path = LABELS_CSV) -> dict[str, dict[str, str]]:
+    """Return ground-truth labels keyed by job ad filename for Step 3 scoring."""
+    rows = load_labels(csv_path)
+    return {
+        row["file"].strip(): {k: (v or "").strip() for k, v in row.items()}
+        for row in rows
+        if row.get("file")
+    }
 # ----------------------- End of Code Part 1.1 --------------------------
 
 # Output Part 1.1
@@ -230,72 +244,72 @@ def extract_job(text: str) -> JobAd | None:
                 print(f"[ERROR] {label} after retry: {err}", flush=True)
                 return None
 
-# ----------------------- Entry point -----------------------------------
-if __name__ == "__main__":
-    print("         === Step 1: Data & labels check ===\n")
-    print(f"JOB_ADS_DIR exists: {JOB_ADS_DIR.exists()} -> {JOB_ADS_DIR}")
-    print(f"CVS_DIR exists:     {CVS_DIR.exists()} -> {CVS_DIR}")
-    print(f"LABELS_CSV exists:  {LABELS_CSV.exists()} -> {LABELS_CSV}")
+# # ----------------------- Entry point -----------------------------------
+# if __name__ == "__main__":
+#     print("         === Step 1: Data & labels check ===\n")
+#     print(f"JOB_ADS_DIR exists: {JOB_ADS_DIR.exists()} -> {JOB_ADS_DIR}")
+#     print(f"CVS_DIR exists:     {CVS_DIR.exists()} -> {CVS_DIR}")
+#     print(f"LABELS_CSV exists:  {LABELS_CSV.exists()} -> {LABELS_CSV}")
 
     ads = load_job_ads()
     cvs = load_cvs()
     labels = load_labels()
 
-    print(f"\nLoaded {len(ads)} job ads, {len(cvs)} CVs, {len(labels)} label rows.")
+#     print(f"\nLoaded {len(ads)} job ads, {len(cvs)} CVs, {len(labels)} label rows.")
 
-    for filename, text in ads:
-        first_line = text.strip().splitlines()[0] if text.strip() else "(empty)"
-        print(f"  [AD] {filename} ({len(text)} chars) -> {first_line[:80]}")
+#     for filename, text in ads:
+#         first_line = text.strip().splitlines()[0] if text.strip() else "(empty)"
+#         print(f"  [AD] {filename} ({len(text)} chars) -> {first_line[:80]}")
 
-    for filename, text in cvs:
-        first_line = text.strip().splitlines()[0] if text.strip() else "(empty)"
-        print(f"  [CV] {filename} ({len(text)} chars) -> {first_line[:80]}")
+#     for filename, text in cvs:
+#         first_line = text.strip().splitlines()[0] if text.strip() else "(empty)"
+#         print(f"  [CV] {filename} ({len(text)} chars) -> {first_line[:80]}")
 
-    if labels:
-        print("\nLabel columns:", list(labels[0].keys()))
-        for i, row in enumerate(labels, start=1):
-            print(f"  Row {i}: {row}")
+#     if labels:
+#         print("\nLabel columns:", list(labels[0].keys()))
+#         for i, row in enumerate(labels, start=1):
+#             print(f"  Row {i}: {row}")
 
    
-    print("\n           === Step 2: JobAd extraction ===\n", flush=True)
-    cache_path = DATA / "outputs" / "step2_jobs.json"
-    cache_path.parent.mkdir(parents=True, exist_ok=True)
+#     print("\n           === Step 2: JobAd extraction ===\n", flush=True)
+#     cache_path = DATA / "outputs" / "step2_jobs.json"
+#     cache_path.parent.mkdir(parents=True, exist_ok=True)
 
-    extracted_jobs: dict[str, JobAd | None] = {}
-    if cache_path.exists():
-        raw_cache = json.loads(cache_path.read_text(encoding="utf-8"))
-        for k, v in raw_cache.items():
-            extracted_jobs[k] = JobAd.model_validate(v) if v is not None else None
+#     extracted_jobs: dict[str, JobAd | None] = {}
+#     if cache_path.exists():
+#         raw_cache = json.loads(cache_path.read_text(encoding="utf-8"))
+#         for k, v in raw_cache.items():
+#             extracted_jobs[k] = JobAd.model_validate(v) if v is not None else None
 
-    for filename, text in ads:
-        if not REFRESH_CACHE and filename in extracted_jobs and extracted_jobs[filename] is not None:
-            job = extracted_jobs[filename]
-            print(
-                f"  [CACHE] {filename}: {job.title} | level={job.level} | remote={job.remote}",
-                flush=True,
-            )
-            continue
+#     for filename, text in ads:
+#         if not REFRESH_CACHE and filename in extracted_jobs and extracted_jobs[filename] is not None:
+#             job = extracted_jobs[filename]
+#             print(
+#                 f"  [CACHE] {filename}: {job.title} | level={job.level} | remote={job.remote}",
+#                 flush=True,
+#             )
+#             continue
 
-        print(f"  [RUN]   {filename}...", flush=True)
-        job = extract_job(text)
-        extracted_jobs[filename] = job
+#         print(f"  [RUN]   {filename}...", flush=True)
+#         job = extract_job(text)
+#         extracted_jobs[filename] = job
 
-        serializable = {
-            k: (v.model_dump() if v is not None else None)
-            for k, v in extracted_jobs.items()
-        }
-        cache_path.write_text(json.dumps(serializable, indent=2, ensure_ascii=False), encoding="utf-8")
+#         serializable = {
+#             k: (v.model_dump() if v is not None else None)
+#             for k, v in extracted_jobs.items()
+#         }
+#         cache_path.write_text(json.dumps(serializable, indent=2, ensure_ascii=False), encoding="utf-8")
 
-        if job is None:
-            print(f"  [FAIL]  {filename}", flush=True)
-        else:
-            print(
-                f"  [OK]    {filename}: {job.title} | company={job.company} | "
-                f"level={job.level} | remote={job.remote} | "
-                f"salary={job.salary} | deadline={job.deadline} | "
-                f"must_have={job.must_have}",
-                flush=True,
-            )
+#         if job is None:
+#             print(f"  [FAIL]  {filename}", flush=True)
+#         else:
+#             print(
+#                 f"  [OK]    {filename}: {job.title} | company={job.company} | "
+#                 f"level={job.level} | remote={job.remote} | "
+#                 f"salary={job.salary} | deadline={job.deadline} | "
+#                 f"must_have={job.must_have}",
+#                 flush=True,
+#             )
 # ----------------------- End of Code Part 1.2 --------------------------
 
 # Output Part 1.2: BAD one
@@ -404,23 +418,14 @@ if __name__ == "__main__":
 
 # Code Part 1.3:
 
-import csv
-import json
-from pathlib import Path
-import ollama
 
-from job_assistant import MODEL, JobAd, load_job_ads  # prilagodi ako se funkcija zove drugačije
-
-BASE_DIR = Path(__file__).parent
-PROJECT_FILES = BASE_DIR / "project_files"
-LABELS_CSV = PROJECT_FILES / "job_labels.csv"
-OUTPUTS_DIR = BASE_DIR / "outputs"
-OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+# Toggle which project steps execute when running job_assistant.py.
+RUN_STEPS = {3}
 
 PROMPT_VERSIONS = [
     {
         "version": "v1_baseline",
-        "change": "Minimalni prompt sa osnovnim pravilima za unknown, null i must_have.",
+        "change": "Minimal baseline prompt with basic rules for unknown, null, and must_have.",
         "build_prompt": lambda text: (
             "Extract structured job ad fields from the text below.\n"
             "Rules:\n"
@@ -433,8 +438,8 @@ PROMPT_VERSIONS = [
     {
         "version": "v2_rules_unknown_null",
         "change": (
-            "Dodata stroga zabrana stringova 'None'/'JSON null', eksplicitne dozvoljene vrednosti "
-            "za level/remote i pravilo da se must_have puni konkretnim zahtevima iz oglasa."
+            "Added strict enum rules for level/remote, forbade string 'None'/'JSON null' values, "
+            "and instructed must_have to capture concrete skills/requirements including non-English terms."
         ),
         "build_prompt": lambda text: (
             "Extract structured job ad fields from the text below.\n"
@@ -450,7 +455,7 @@ PROMPT_VERSIONS = [
     },
     {
         "version": "v3_few_shot",
-        "change": "Dodat jedan kratak few-shot primer sa popunjenim level, remote i must_have.",
+        "change": "Added one concise few-shot example showing populated level, remote, and must_have fields.",
         "build_prompt": lambda text: (
             "Extract structured job ad fields from the text below.\n"
             "Rules:\n"
@@ -469,19 +474,16 @@ PROMPT_VERSIONS = [
 ]
 
 
-def load_labels(csv_path: Path) -> dict[str, dict[str, str]]:
-    labels = {}
-    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
-        for row in csv.DictReader(f):
-            labels[row["file"].strip()] = {k: (v or "").strip() for k, v in row.items()}
-    return labels
+labels = load_labels_by_file(LABELS_CSV)
 
 
 def normalize(val: str | None) -> str:
+    """Normalize string values for case-insensitive comparison."""
     return (val or "").strip().lower()
 
 
 def score_ad(job: JobAd | None, label_row: dict[str, str]) -> dict:
+    """Compare a single extracted JobAd against its ground-truth CSV row."""
     expected_level = normalize(label_row.get("level"))
     expected_remote = normalize(label_row.get("remote"))
     raw_must = [s.strip() for s in (label_row.get("must_have") or "").split(";") if s.strip()]
@@ -522,13 +524,18 @@ def score_ad(job: JobAd | None, label_row: dict[str, str]) -> dict:
     }
 
 
-def run_version(version_cfg: dict, ads: list[tuple[str, str]], labels: dict[str, dict[str, str]]) -> dict:
+def run_version(
+    version_cfg: dict,
+    ads: list[tuple[str, str]],
+    labels: dict[str, dict[str, str]],
+) -> dict:
+    """Run extraction and scoring for one prompt version and cache results."""
     version_name = version_cfg["version"]
     cache_file = OUTPUTS_DIR / f"eval_{version_name}_{MODEL.replace(':', '_')}.json"
     results = {}
     total_score = 0.0
 
-    print(f"\n=== Evaluating {version_name} (model={MODEL}) ===", flush=True)
+    print(f"\n          === Evaluating {version_name} (model={MODEL}) ===\n", flush=True)
     for filename, text in ads:
         prompt = version_cfg["build_prompt"](text)
         try:
@@ -536,7 +543,12 @@ def run_version(version_cfg: dict, ads: list[tuple[str, str]], labels: dict[str,
                 model=MODEL,
                 messages=[{"role": "user", "content": prompt}],
                 format=JobAd.model_json_schema(),
-                options={"temperature": 0.1, "repeat_penalty": 1.15, "num_ctx": 2048, "num_predict": 256},
+                options={
+                    "temperature": 0.1,
+                    "repeat_penalty": 1.15,
+                    "num_ctx": 2048,
+                    "num_predict": 256,
+                },
             )
             job = JobAd.model_validate_json(resp.message.content)
         except Exception as exc:
@@ -571,19 +583,22 @@ def run_version(version_cfg: dict, ads: list[tuple[str, str]], labels: dict[str,
     return summary
 
 
-def main() -> None:
-    labels = load_labels(LABELS_CSV)
-    ads = load_job_ads(PROJECT_FILES / "job_ads")  # ili prosledi postojeću listu iz step 1
+def run_step3(ads: list[tuple[str, str]] | None = None) -> list[dict]:
+    """Evaluate all prompt versions, save prompt_log.json, and print summary."""
+    # labels = load_labels(LABELS_CSV)
+    labels = load_labels_by_file(LABELS_CSV)  # Map labels by filename for O(1) lookup in score_ad.
+    if ads is None:
+        # Replace with your existing job-ad loader function if named differently.
+        # ads = load_job_ads(JOB_ADS_DIR / "job_ads")
+        ads = load_job_ads()  # load_job_ads() takes no arguments; path is already configured in Step 1.
 
-    log = []
-    for cfg in PROMPT_VERSIONS:
-        log.append(run_version(cfg, ads, labels))
+    log = [run_version(cfg, ads, labels) for cfg in PROMPT_VERSIONS]
 
     log_path = OUTPUTS_DIR / "prompt_log.json"
     log_path.write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
 
     best = max(log, key=lambda x: x["total_score"])
-    print("\n=== PROMPT LOG SUMMARY ===")
+    print("\n           === PROMPT LOG SUMMARY ===\n")
     for row in log:
         print(
             f"- {row['version']}: {row['total_score']}/{row['max_score']} "
@@ -591,17 +606,75 @@ def main() -> None:
             f"| {row['change']}"
         )
     print(
-        f"\nNajbolja verzija je {best['version']} ({best['total_score']}/{best['max_score']}) "
-        f"zato što smanjuje dvosmislenost formata i daje modelu konkretan obrazac za popunjavanje "
-        f"polja level, remote i must_have umesto praznih nizova."
+        f"\nBest version: {best['version']} ({best['total_score']}/{best['max_score']}) "
+        "because explicit allowed values and a concrete example reduce schema ambiguity "
+        "and improve must_have extraction."
     )
+    return log
 
 
-if __name__ == "__main__":
-    main()
+# if __name__ == "__main__":
+#     # Keep Step 1 and Step 2 execution commented out while iterating on Step 3.
+#     if 1 in RUN_STEPS:
+#         pass
+#     if 2 in RUN_STEPS:
+#         pass
+#     if 3 in RUN_STEPS:
+#         run_step3()
+
 # ----------------------- End of Code Part 1.3 --------------------------
 
 # Output Part 1.3:
+
+#           === Evaluating v1_baseline (model=llama3.2:1b) ===
+
+#   01_greenleaf_junior_python.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/3)
+#   02_lumen_data_analyst.txt: score=1.50/3.0 (lvl=1, rem=0, must=2/4)
+#   03_cobalt_senior_backend.txt: score=1.00/3.0 (lvl=1, rem=0, must=0/4)
+#   04_bluepeak_ml_engineer.txt: score=0.75/3.0 (lvl=0, rem=0, must=3/4)
+#   05_harbor_it_support.txt: score=0.33/3.0 (lvl=0, rem=0, must=1/3)
+#   06_pixelforge_junior_web.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/4)
+#   07_atlas_ai_chatbot.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/3)
+#   08_orbit_python_junior_es.txt: score=1.00/3.0 (lvl=1, rem=0, must=0/4)
+#   09_solace_tech_ninja.txt: score=3.00/3.0 (lvl=1, rem=1, must=0/0)
+#   10_riverbank_bi_developer.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/4)
+# TOTAL v1_baseline: 7.58/30.0
+
+#           === Evaluating v2_rules_unknown_null (model=llama3.2:1b) ===
+
+#   01_greenleaf_junior_python.txt: score=1.00/3.0 (lvl=1, rem=0, must=0/3)
+#   02_lumen_data_analyst.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/4)
+#   03_cobalt_senior_backend.txt: score=2.00/3.0 (lvl=1, rem=1, must=0/4)
+#   04_bluepeak_ml_engineer.txt: score=1.00/3.0 (lvl=1, rem=0, must=0/4)
+#   05_harbor_it_support.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/3)
+#   06_pixelforge_junior_web.txt: score=2.00/3.0 (lvl=1, rem=1, must=0/4)
+#   07_atlas_ai_chatbot.txt: score=0.00/3.0 (lvl=0, rem=0, must=0/3)
+#   08_orbit_python_junior_es.txt: score=1.00/3.0 (lvl=1, rem=0, must=0/4)
+#   09_solace_tech_ninja.txt: score=2.00/3.0 (lvl=1, rem=0, must=0/0)
+#   10_riverbank_bi_developer.txt: score=1.00/3.0 (lvl=1, rem=0, must=0/4)
+# TOTAL v2_rules_unknown_null: 10.0/30.0
+
+#           === Evaluating v3_few_shot (model=llama3.2:1b) ===
+
+#   01_greenleaf_junior_python.txt: score=3.00/3.0 (lvl=1, rem=1, must=3/3)
+#   02_lumen_data_analyst.txt: score=1.00/3.0 (lvl=0, rem=0, must=4/4)
+#   03_cobalt_senior_backend.txt: score=2.25/3.0 (lvl=1, rem=1, must=1/4)
+#   04_bluepeak_ml_engineer.txt: score=3.00/3.0 (lvl=1, rem=1, must=4/4)
+#   05_harbor_it_support.txt: score=2.00/3.0 (lvl=0, rem=1, must=3/3)
+#   06_pixelforge_junior_web.txt: score=2.00/3.0 (lvl=1, rem=0, must=4/4)
+#   07_atlas_ai_chatbot.txt: score=1.00/3.0 (lvl=0, rem=0, must=3/3)
+#   08_orbit_python_junior_es.txt: score=2.75/3.0 (lvl=1, rem=1, must=3/4)
+#   09_solace_tech_ninja.txt: score=1.50/3.0 (lvl=1, rem=0, must=0/0)
+#   10_riverbank_bi_developer.txt: score=2.00/3.0 (lvl=0, rem=1, must=4/4)
+# TOTAL v3_few_shot: 20.5/30.0
+
+#           === PROMPT LOG SUMMARY ===
+
+# - v1_baseline: 7.58/30.0 (level=0.4, remote=0.1, must=0.26) | Minimal baseline prompt with basic rules for unknown, null, and must_have.
+# - v2_rules_unknown_null: 10.0/30.0 (level=0.7, remote=0.2, must=0.1) | Added strict enum rules for level/remote, forbade string 'None'/'JSON null' values, and instructed must_have to capture concrete skills/requirements including non-English terms.
+# - v3_few_shot: 20.5/30.0 (level=0.6, remote=0.6, must=0.85) | Added one concise few-shot example showing populated level, remote, and must_have fields.
+
+# Best version: v3_few_shot (20.5/30.0) because explicit allowed values and a concrete example reduce schema ambiguity and improve must_have extraction.
 
 
 #---------------------------- End of Part 1.3  -------------------------------------------------
