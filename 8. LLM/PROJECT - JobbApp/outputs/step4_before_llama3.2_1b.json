@@ -1,0 +1,74 @@
+{
+  "01_greenleaf_junior_python.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "02_lumen_data_analyst.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "03_cobalt_senior_backend.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "04_bluepeak_ml_engineer.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "05_harbor_it_support.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [
+      "Windows knowledge"
+    ],
+    "invented_skills_count": 1,
+    "total_invented": 1
+  },
+  "06_pixelforge_junior_web.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "07_atlas_ai_chatbot.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "08_orbit_python_junior_es.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "09_solace_tech_ninja.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  },
+  "10_riverbank_bi_developer.txt": {
+    "invented_salary": 0,
+    "invented_deadline": 0,
+    "invented_skills": [],
+    "invented_skills_count": 0,
+    "total_invented": 0
+  }
+}

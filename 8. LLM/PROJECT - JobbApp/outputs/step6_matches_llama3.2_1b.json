@@ -1,0 +1,162 @@
+{
+  "01_greenleaf_junior_python.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "Python",
+        "met": true,
+        "evidence": "I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "SQL",
+        "met": true,
+        "evidence": "In my last job I used sales data every week to plan staff and orders."
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "Python",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "SQL",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      }
+    ]
+  },
+  "04_bluepeak_ml_engineer.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "Python",
+        "met": true,
+        "evidence": "I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "pandas",
+        "met": true,
+        "evidence": "I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "scikit-learn",
+        "met": true,
+        "evidence": "I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "model deployment",
+        "met": false,
+        "evidence": ""
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "Python",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "pandas",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "scikit-learn",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "model deployment",
+        "met": false,
+        "evidence": ""
+      }
+    ]
+  },
+  "05_harbor_it_support.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "knowledge of Windows",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "basic networking",
+        "met": true,
+        "evidence": "I used sales data every week to plan staff and orders."
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "knowledge of Windows",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "basic networking",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      }
+    ]
+  },
+  "07_atlas_ai_chatbot.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "Python",
+        "met": true,
+        "evidence": "I used sales data every week to plan staff and orders."
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "Python",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      }
+    ]
+  },
+  "10_riverbank_bi_developer.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "SQL",
+        "met": true,
+        "evidence": "In my last job I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "data modelling",
+        "met": true,
+        "evidence": "In my last job I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "ETL",
+        "met": true,
+        "evidence": "In my last job I used sales data every week to plan staff and orders."
+      },
+      {
+        "skill": "Power BI",
+        "met": true,
+        "evidence": "In my last job I used sales data every week to plan staff and orders."
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "SQL",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "data modelling",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "ETL",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      },
+      {
+        "skill": "Power BI",
+        "met": true,
+        "evidence": "I recently finished a one-year training programme in IT and AI development."
+      }
+    ]
+  }
+}

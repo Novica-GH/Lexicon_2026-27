@@ -82,6 +82,7 @@ LABELS_CSV = FILES_DIR / "job_labels.csv"
 
 
 
+
 def ask(prompt: str, system: str | None = None, temperature: float = 0.0) -> str:
     """Send one prompt to Ollama and return the text response."""
     messages = []
@@ -418,9 +419,8 @@ def extract_job(text: str) -> JobAd | None:
 
 # Code Part 1.3:
 
-
 # Toggle which project steps execute when running job_assistant.py.
-RUN_STEPS = {3}
+# RUN_STEPS = {3}
 
 PROMPT_VERSIONS = [
     {
@@ -682,17 +682,230 @@ def run_step3(ads: list[tuple[str, str]] | None = None) -> list[dict]:
 
 
 #-------------------------------------------------------------------
-#          Part 1.4 · 
+#          Part 1.4 · Don't invent what isn't there
 #-------------------------------------------------------------------
 
+# Many ads have no salary or deadline, and the Tech Ninja ad has almost no real requirements.
+# Count how often the model invents a salary, a deadline or a skill that isn't in the ad. 
+# Add a code check: every must-have skill should appear in the ad text (compare in lowercase). 
+# Change the prompt until the invented values are gone, or as close as you can get.
+#   Done when: a count of invented values before and after your fix.
+
+# Code Part 1.4 with theoretical part in the begining:
+
+# Toggle which project steps execute when running job_assistant.py.
+
+# RUN_STEPS = {4}
+
+ANTI_HALLUCINATION_PROMPT_TEMPLATE = (
+    "Extract structured job ad fields strictly from the text below.\n"
+    "Anti-hallucination rules:\n"
+    "- NEVER invent salary or deadline. If not explicitly written in the text, output null.\n"
+    "- EVERY item in must_have MUST appear verbatim (case-insensitive) in the job ad text.\n"
+    "- Do NOT paraphrase or generalize skills (e.g. do not add 'Git' or 'Docker' if absent).\n"
+    "- If the ad has no real requirements (like a vague/hype ad), must_have MUST be [].\n"
+    "- level MUST be one of: junior, mid, senior, unknown.\n"
+    "- remote MUST be one of: remote, hybrid, on-site, unknown.\n\n"
+    "Job ad:\n###\n{text}\n###"
+)
 
 
-# Code Part 1.4:
+def _is_non_empty_field(value: str | None) -> bool:
+    """Return True if a nullable field contains a real non-placeholder value."""
+    if value is None:
+        return False
+    cleaned = value.strip().lower()
+    return cleaned not in {"", "null", "none", "n/a", "na", "unknown"}
 
+
+def audit_invented_values(job: JobAd | None, ad_text: str) -> dict:
+    """Count invented salary, deadline, and must_have skills not present in ad_text."""
+    text_lower = (ad_text or "").lower()
+
+    if job is None:
+        return {
+            "invented_salary": 0,
+            "invented_deadline": 0,
+            "invented_skills": [],
+            "invented_skills_count": 0,
+            "total_invented": 0,
+        }
+
+    # Check salary presence in source ad text.
+    invented_salary = 0
+    if _is_non_empty_field(job.salary):
+        salary_clean = job.salary.strip().lower()
+        digits = "".join(ch for ch in salary_clean if ch.isdigit())
+        if salary_clean not in text_lower and (not digits or digits not in text_lower):
+            invented_salary = 1
+
+    # Check deadline presence in source ad text.
+    invented_deadline = 0
+    if _is_non_empty_field(job.deadline):
+        deadline_clean = job.deadline.strip().lower()
+        if deadline_clean not in text_lower:
+            invented_deadline = 1
+
+    # Strict lowercase check: every must-have skill must appear in the ad text.
+    invented_skills: list[str] = []
+    for skill in job.must_have or []:
+        skill_clean = (skill or "").strip().lower()
+        if not skill_clean:
+            continue
+        if skill_clean not in text_lower:
+            invented_skills.append(skill.strip())
+
+    total_invented = invented_salary + invented_deadline + len(invented_skills)
+    return {
+        "invented_salary": invented_salary,
+        "invented_deadline": invented_deadline,
+        "invented_skills": invented_skills,
+        "invented_skills_count": len(invented_skills),
+        "total_invented": total_invented,
+    }
+
+
+def _extract_with_prompt(text: str, prompt: str) -> JobAd | None:
+    """Run Ollama structured extraction with a custom prompt."""
+    try:
+        resp = ollama.chat(
+            model=MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            format=JobAd.model_json_schema(),
+            options={
+                "temperature": 0.0,
+                "repeat_penalty": 1.15,
+                "num_ctx": 2048,
+                "num_predict": 256,
+            },
+        )
+        return JobAd.model_validate_json(resp.message.content)
+    except Exception as exc:
+        print(f"  [ERR] extraction failed: {exc}", flush=True)
+        return None
+
+
+def _evaluate_pass(
+    label: str,
+    ads: list[tuple[str, str]],
+    prompt_builder,
+    baseline_cache: Path | None = None,
+) -> dict:
+    """Audit invented values across all ads (reusing Step 2 cache for 'before' if available)."""
+    per_ad: dict[str, dict] = {}
+    totals = {"salary": 0, "deadline": 0, "skills": 0, "total": 0}
+
+    cached_jobs: dict[str, dict] = {}
+    if baseline_cache is not None and baseline_cache.exists():
+        cached_jobs = json.loads(baseline_cache.read_text(encoding="utf-8"))
+
+    print(f"\n          === Step 4 Audit: {label} (model={MODEL}) ===\n", flush=True)
+    for filename, text in ads:
+        if cached_jobs and filename in cached_jobs:
+            raw_job = cached_jobs[filename]
+            job = JobAd.model_validate(raw_job) if isinstance(raw_job, dict) else None
+        else:
+            job = _extract_with_prompt(text, prompt_builder(text))
+
+        audit = audit_invented_values(job, text)
+        per_ad[filename] = audit
+        totals["salary"] += audit["invented_salary"]
+        totals["deadline"] += audit["invented_deadline"]
+        totals["skills"] += audit["invented_skills_count"]
+        totals["total"] += audit["total_invented"]
+
+        print(
+            f"  {filename}: invented={audit['total_invented']} "
+            f"(salary={audit['invented_salary']}, deadline={audit['invented_deadline']}, "
+            f"skills={audit['invented_skills']})",
+            flush=True,
+        )
+
+    out_file = OUTPUTS_DIR / f"step4_{label}_{MODEL.replace(':', '_')}.json"
+    out_file.write_text(json.dumps(per_ad, indent=2, ensure_ascii=False), encoding="utf-8")
+    return {"label": label, "model": MODEL, **totals}
+
+
+def run_step4(ads: list[tuple[str, str]] | None = None) -> dict:
+    """Compare invented values before and after anti-hallucination prompt hardening."""
+    if ads is None:
+        ads = load_job_ads()
+
+    step2_cache = OUTPUTS_DIR / f"step2_jobs_{MODEL.replace(':', '_')}.json"
+    before = _evaluate_pass(
+        label="before",
+        ads=ads,
+        prompt_builder=lambda t: PROMPT_VERSIONS[0]["build_prompt"](t),
+        baseline_cache=step2_cache if step2_cache.exists() else None,
+    )
+    after = _evaluate_pass(
+        label="after",
+        ads=ads,
+        prompt_builder=lambda t: ANTI_HALLUCINATION_PROMPT_TEMPLATE.format(text=t),
+    )
+
+    report = {"before": before, "after": after}
+    report_path = OUTPUTS_DIR / "step4_hallucination_report.json"
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print("\n           === STEP 4 SUMMARY (INVENTED VALUES) ===\n")
+    print(
+        f"BEFORE: total={before['total']} "
+        f"(salary={before['salary']}, deadline={before['deadline']}, skills={before['skills']})"
+    )
+    print(
+        f"AFTER:  total={after['total']} "
+        f"(salary={after['salary']}, deadline={after['deadline']}, skills={after['skills']})"
+    )
+    return report
+
+# if __name__ == "__main__":
+#     ads = None
+
+#     if 3 in RUN_STEPS:
+#         if ads is None:
+#             ads = load_job_ads()
+#         run_step3(ads)
+
+#     if 4 in RUN_STEPS:
+#         if ads is None:
+#             ads = load_job_ads()
+#         run_step4(ads)
 
 # ----------------------- End of Code Part 1.4 --------------------------
 
 # Output Part 1.4:
+
+#           === Step 4 Audit: before (model=llama3.2:1b) ===
+
+#   01_greenleaf_junior_python.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   02_lumen_data_analyst.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   03_cobalt_senior_backend.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   04_bluepeak_ml_engineer.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   05_harbor_it_support.txt: invented=1 (salary=0, deadline=0, skills=['Windows knowledge'])
+#   06_pixelforge_junior_web.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   07_atlas_ai_chatbot.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   08_orbit_python_junior_es.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   09_solace_tech_ninja.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   10_riverbank_bi_developer.txt: invented=0 (salary=0, deadline=0, skills=[])
+
+#           === Step 4 Audit: after (model=llama3.2:1b) ===
+
+#   01_greenleaf_junior_python.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   02_lumen_data_analyst.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   03_cobalt_senior_backend.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   04_bluepeak_ml_engineer.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   05_harbor_it_support.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   06_pixelforge_junior_web.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   07_atlas_ai_chatbot.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   08_orbit_python_junior_es.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   09_solace_tech_ninja.txt: invented=0 (salary=0, deadline=0, skills=[])
+#   10_riverbank_bi_developer.txt: invented=0 (salary=0, deadline=0, skills=[])
+
+#           === STEP 4 SUMMARY (INVENTED VALUES) ===
+
+# BEFORE: total=1 (salary=0, deadline=0, skills=1)
+# AFTER:  total=0 (salary=0, deadline=0, skills=0)
 
 
 #---------------------------- End of Part 1.4  -------------------------------------------------
@@ -700,49 +913,453 @@ def run_step3(ads: list[tuple[str, str]] | None = None) -> list[dict]:
 
 
 #-------------------------------------------------------------------
-#          Part 2.5 · 
+#      Part 2 - Match the CV   /  2.5 - Turn a CV into a profile
 #-------------------------------------------------------------------
 
+# Write a class Profile with name, skills (a list), experience 
+# (a list of role, place and years) and education. 
+# Write extract_profile(text) and run it on both CVs. 
+# Check by hand that nothing is missing and nothing is added.
+#   Done when: a correct Profile for Sam Rivera and for Jordan Lee.    
 
 
-# Code Part 2.5:
+# Code Part 2 - STEP 5 — START (CV to structured Profile extraction)
 
+# Toggle which project steps execute when running job_assistant.py.
+
+RUN_STEPS = {5}
+
+class ExperienceItem(BaseModel):
+    """Single work experience entry extracted from a CV."""
+    role: str
+    place: str
+    years: str | None = None
+
+
+class Profile(BaseModel):
+    """Structured candidate profile extracted from a CV."""
+    name: str
+    skills: list[str] = Field(default_factory=list)
+    experience: list[ExperienceItem] = Field(default_factory=list)
+    education: str | list[str] | None = None
+
+
+# CV_PROFILE_PROMPT_TEMPLATE = (
+#     "Extract a structured candidate profile strictly from the CV text below.\n"
+#     "Rules:\n"
+#     "- Extract name, skills (list of concrete skills/tools/languages), "
+#     "experience (list of objects with role, place, and years), and education.\n"
+#     "- Do NOT invent roles, companies, dates, degrees, or skills not present in the CV.\n"
+#     "- Keep skills concise and close to the wording in the CV.\n"
+#     "- If education or years is missing, use null (do not guess).\n\n"
+#     "CV:\n###\n{text}\n###"
+# )
+
+CV_PROFILE_PROMPT_TEMPLATE = (
+    "Extract a structured candidate profile strictly from the CV text below.\n"
+    "Rules:\n"
+    "- Extract name, skills (concrete tools/languages/frameworks), "
+    "experience (role, place/company, years/date range), and education (degree/school/year).\n"
+    "- Every experience item MUST come ONLY from the Experience/Work History section. "
+    "Do NOT turn a job title/headline under the candidate's name into a work experience entry.\n"
+    "- Copy each role's EXACT company name into 'place' and its OWN EXACT date range into 'years'. "
+    "Never reuse dates from a different role.\n"
+    "- For 'years', write a plain string like '2016-2019' or '2025' (NOT a JSON list).\n"
+    "- Copy the education line verbatim into 'education'.\n"
+    "- Do NOT invent anything not present in the CV.\n\n"
+    "CV:\n###\n{text}\n###"
+)
+
+def extract_profile(text: str) -> Profile | None:
+    """Extract a validated Profile object from CV text using Ollama structured output."""
+    try:
+        resp = ollama.chat(
+            model=MODEL,
+            messages=[{"role": "user", "content": CV_PROFILE_PROMPT_TEMPLATE.format(text=text)}],
+            format=Profile.model_json_schema(),
+            options={
+                "temperature": 0.0,
+                "repeat_penalty": 1.05,
+                "num_ctx": 4096,
+                "num_predict": 1024,
+            },
+        )
+        return Profile.model_validate_json(resp.message.content)
+    except Exception as exc:
+        print(f"  [ERR] CV profile extraction failed: {exc}", flush=True)
+        return None
+
+
+def run_step5(cvs: list[tuple[str, str]] | None = None) -> dict[str, dict | None]:
+    """Extract structured profiles for all CVs, cache them, and print for manual review."""
+    if cvs is None:
+        cvs = load_cvs()
+
+    profiles_out: dict[str, dict | None] = {}
+    cache_path = OUTPUTS_DIR / f"step5_profiles_{MODEL.replace(':', '_')}.json"
+
+    print(f"\n          === Step 5: CV Profiles (model={MODEL}) ===\n", flush=True)
+    for filename, text in cvs:
+        profile = extract_profile(text)
+        profiles_out[filename] = profile.model_dump() if profile else None
+
+        print(f"\n--- {filename} ---", flush=True)
+        if profile is None:
+            print("  [NONE] Failed to parse Profile.", flush=True)
+            continue
+        print(f"  Name:       {profile.name}", flush=True)
+        print(f"  Skills:     {profile.skills}", flush=True)
+        print("  Experience:", flush=True)
+        for item in profile.experience:
+            print(f"    - {item.role} @ {item.place} ({item.years})", flush=True)
+        print(f"  Education:  {profile.education}", flush=True)
+
+    cache_path.write_text(json.dumps(profiles_out, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nSaved CV profiles to {cache_path}", flush=True)
+    return profiles_out
+
+
+# if __name__ == "__main__":
+#     ads = None
+#  # ...
+
+#     if 5 in RUN_STEPS:
+#         run_step5()
 
 # ----------------------- End of Code Part 2.5 --------------------------
 
-# Output Part 2.5:
+# Output 1. Part 2.5: - First attempt with less demanding requirements in CV_PROFILE_PROMPT_TEMPLATE
+#------------------------------------
+
+#         === Step 5: CV Profiles (model=llama3.2:1b) ===
+
+# --- jordan_lee.txt ---
+#   Name:       Jordan Lee
+#   Skills:     ['Excel', 'SQL', 'Power BI', 'Python (pandas)']
+#   Experience:
+#     - Store Manager @ Corner Market Group (2016-2025)
+#   Education:  ['']
+
+# --- sam_rivera.txt ---
+#   Name:       Sam Rivera
+#   Skills:     ['Python', 'SQL', 'Git', 'pandas', 'scikit-learn', 'Flask', 'REST APIs (requests)', 'Docker', 'MongoDB']
+#   Experience:
+#     - Junior developer @  (None)
+#     - Warehouse team leader @ FastFreight (:[{)
+#   Education:  None
+
+# Saved CV profiles to ...Lexicon\8. LLM\PROJECT - JobbApp\outputs\step5.1_profiles_llama3.2_1b.json
+#---------------------------------------------------
+
+# Output 2. Part 2.5: - Second attempt with a more extensive prompt in CV_PROFILE_PROMPT_TEMPLATE
+#-------------------------------------
+#  === Step 5: CV Profiles (model=llama3.2:1b) ===
+
+# --- jordan_lee.txt ---
+#   Name:       Jordan Lee
+#   Skills:     ['Excel (advanced: pivot tables, formulas)', 'SQL', 'Power BI', 'Python (pandas, basics)']
+#   Experience:
+#     - Store manager @ Corner Market Group ([2016, 2019])
+#     - Sales assistant @ Corner Market Group ([2016, 2019])
+#     - Data analyst (career changer) @ Corner Market Group ([2025])
+#   Education:  ['Data analysis course (6 months)']
+#   [ERR] CV profile extraction failed: 1 validation error for Profile
+#   Invalid JSON: EOF while parsing a string at line 1 column 1565 [type=json_invalid, input_value='{"name": "Sam Rivera", "..."place": "None", "years', input_type=str]
+#     For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+
+# --- sam_rivera.txt ---
+#   [NONE] Failed to parse Profile.
+
+# Saved CV profiles to C:...\GitLexicon\8. LLM\PROJECT - JobbApp\outputs\step5.2_profiles_llama3.2_1b.json
+
+
+
+#  Output 3. Part 2.5: - Third attempt with changen options in extract_profile(text):
+#-------------------------------------
+#        options={
+#                          "temperature": 0.0,
+#                          "repeat_penalty": 1.05,   # before 1.15
+#                          "num_ctx": 4096,
+#                             "num_predict": 1024,      # before 512
+#        },
+
+
+#       === Step 5: CV Profiles (model=llama3.2:1b) ===
+
+# --- jordan_lee.txt ---
+#   Name:       Jordan Lee
+#   Skills:     ['Excel (advanced: pivot tables, formulas)', 'SQL', 'Power BI', 'Python (pandas, basics)']
+#   Experience:
+#     - Store manager @ Corner Market Group (2016-2019)
+#     - Sales assistant @ Corner Market Group (2016-2019)
+#   Education:  2025: Data analysis course (6 months)
+
+# --- sam_rivera.txt ---
+#   Name:       Sam Rivera
+#   Skills:     ['Python', 'SQL', 'Git', 'pandas', 'scikit-learn', 'Flask', 'REST APIs (requests)', 'basic Docker', 'MongoDB']
+#   Experience:
+#     - Junior developer @ FastFreight (2019-2021)
+#     - Warehouse team leader @ FastFreight (2021-2025)
+#   Education:  IT and AI development programme (1 year, 2026)
+
+# Saved CV profiles to C:...\GitLexicon\8. LLM\PROJECT - JobbApp\outputs\step5_profiles_llama3.2_1b.json
+
+#  Output 4. Part 2.5: - Fourth attempt with changen options: from - to:
+#--------------------------------------
+    # From:
+        # CV_PROFILE_PROMPT_TEMPLATE = (
+        #     "Extract a structured candidate profile strictly from the CV text below.\n"
+        #     "Rules:\n"
+        #     "- Extract name, skills (concrete tools/languages/frameworks), "
+        #     "experience (role, place/company, years/date range), and education (degree/school/year).\n"
+        #     "- Every experience item MUST copy the exact company name into 'place' and the exact date range into 'years'.\n"
+        #     "- Copy the education line verbatim into 'education'.\n"
+        #     "- For 'years', write a plain string like '2016-2019' or '2025' (NOT a JSON list).\n"  # Before Output 3
+        #     "- Do NOT leave 'place', 'years', or 'education' empty if the information appears in the CV.\n"
+        #     "- Do NOT invent anything not present in the CV.\n\n"
+        #     "CV:\n###\n{text}\n###"
+        # )
+
+    # To:
+#       CV_PROFILE_PROMPT_TEMPLATE = (
+#           "Extract a structured candidate profile strictly from the CV text below.\n"
+#           "Rules:\n"
+#           "- Extract name, skills (concrete tools/languages/frameworks), "
+#           "experience (role, place/company, years/date range), and education (degree/school/year).\n"
+#           "- Every experience item MUST come ONLY from the Experience/Work History section. "
+#           "Do NOT turn a job title/headline under the candidate's name into a work experience entry.\n"
+#           "- Copy each role's EXACT company name into 'place' and its OWN EXACT date range into 'years'. "
+#           "Never reuse dates from a different role.\n"
+#           "- For 'years', write a plain string like '2016-2019' or '2025' (NOT a JSON list).\n"
+#           "- Copy the education line verbatim into 'education'.\n"
+#           "- Do NOT invent anything not present in the CV.\n\n"
+#           "CV:\n###\n{text}\n###"
+#       )
+
+# Output 4:
+#           === Step 5: CV Profiles (model=llama3.2:1b) ===
+
+
+# --- jordan_lee.txt ---
+#   Name:       Jordan Lee
+#   Skills:     ['Excel', 'SQL', 'Power BI', 'Python (pandas, basics)']
+#   Experience:
+#     - Store manager @ Corner Market Group (2016-2019) # !!! 2019-2025!!!
+#     - Sales assistant @ Corner Market Group (2016-2019)
+#   Education:  2025: Data analysis course (6 months)
+
+# --- sam_rivera.txt ---
+#   Name:       Sam Rivera
+#   Skills:     ['Python', 'SQL', 'Git', 'pandas', 'scikit-learn', 'Flask', 'REST APIs (requests)', 'basic Docker', 'MongoDB']
+#   Experience:
+#     - Warehouse team leader @ FastFreight (2019-2021)
+#     - Warehouse worker @ FastFreight (2019-2021)
+#   Education:  IT and AI development programme (1 year, 2026)
+
+# Saved CV profiles to C:\...\GitLexicon\8. LLM\PROJECT - JobbApp\outputs\step5_profiles_llama3.2_1b.json
+
 
 
 #---------------------------- End of Part 2.5  ---------------------------
 
 
 
-
-
-
 #-------------------------------------------------------------------
-#          Part 2.6 · 
+#       Part 2.6  - Skill by skill, with evidence
 #-------------------------------------------------------------------
 
+# For each must-have skill in a job ad, ask the model: does the CV show this skill? 
+# The answer is a schema with skill, met (true or false) and evidence: 
+#   an exact quote from the CV, or an empty string.
+# Then check in code: if met is true, the evidence must really be in the CV text. 
+# If it isn't, set met to false. The model may not decide alone that a skill is met.
+#   Done when: a function match(job, cv_text) that returns one checked result per must-have skill.
 
 
 # Code Part 2.6:
+#------------------------------------------------------------------------
+# Toggle which project steps execute when running job_assistant.py.
 
+# RUN_STEPS = {6}
+
+class SkillMatch(BaseModel):
+    """Per-skill match result with a verbatim quote from the candidate CV."""
+    skill: str
+    met: bool
+    evidence: str = ""
+
+
+SKILL_MATCH_PROMPT_TEMPLATE = (
+    "Check whether the candidate CV shows the required skill below.\n"
+    "Rules:\n"
+    "- Set met=true ONLY if the CV explicitly supports the skill.\n"
+    "- If met=true, 'evidence' MUST be an exact quote copied from the CV text.\n"
+    "- If met=false, set 'evidence' to \"\".\n"
+    "- Do NOT paraphrase or invent evidence.\n\n"
+    "Required skill: {skill}\n\n"
+    "CV:\n###\n{cv_text}\n###"
+)
+
+
+def _verify_skill_evidence(
+    result: SkillMatch,
+    skill: str,
+    cv_text: str,
+) -> tuple[SkillMatch, bool]:
+    """Enforce code-level grounding and return (verified_match, was_downgraded)."""
+    cv_lower = (cv_text or "").lower()
+    quote = (result.evidence or "").strip()
+    quote_lower = quote.lower()
+
+    has_valid_quote = bool(quote_lower) and (quote_lower in cv_lower)
+    verified_met = bool(result.met) and has_valid_quote
+    was_downgraded = bool(result.met) and not verified_met
+
+    return (
+        SkillMatch(
+            skill=skill,
+            met=verified_met,
+            evidence=quote if verified_met else "",
+        ),
+        was_downgraded,
+    )
+
+
+def _match_with_stats(
+    job: JobAd,
+    cv_text: str,
+) -> tuple[list[SkillMatch], int]:
+    """Evaluate each must-have skill and return (results, downgraded_count)."""
+    results: list[SkillMatch] = []
+    downgraded = 0
+    must_have_skills = [s.strip() for s in (job.must_have or []) if (s or "").strip()]
+
+    for skill in must_have_skills:
+        prompt = SKILL_MATCH_PROMPT_TEMPLATE.format(skill=skill, cv_text=cv_text)
+        try:
+            resp = ollama.chat(
+                model=MODEL,
+                messages=[{"role": "user", "content": prompt}],
+                format=SkillMatch.model_json_schema(),
+                options={
+                    "temperature": 0.0,
+                    "repeat_penalty": 1.05,
+                    "num_ctx": 4096,
+                    "num_predict": 160,
+                },
+            )
+            raw = SkillMatch.model_validate_json(resp.message.content)
+        except Exception as exc:
+            print(f"  [ERR] skill match failed for '{skill}': {exc}", flush=True)
+            raw = SkillMatch(skill=skill, met=False, evidence="")
+
+        verified, was_downgraded = _verify_skill_evidence(raw, skill, cv_text)
+        if was_downgraded:
+            downgraded += 1
+            print(
+                f"  [OVERRIDE] '{skill}': model met=True, quote not in CV -> met=False",
+                flush=True,
+            )
+        results.append(verified)
+
+    return results, downgraded
+
+
+def match(job: JobAd, cv_text: str) -> list[SkillMatch]:
+    """Evaluate each must-have skill in job against cv_text with evidence verification."""
+    results, _ = _match_with_stats(job, cv_text)
+    return results
+
+
+def run_step6(
+    ads: list[tuple[str, str]] | None = None,
+    cvs: list[tuple[str, str]] | None = None,
+) -> dict:
+    """Run fresh skill-by-skill matching across job ads and CVs."""
+    if ads is None:
+        ads = load_job_ads()
+    if cvs is None:
+        cvs = load_cvs()
+
+    report: dict[str, dict[str, list[dict]]] = {}
+    downgraded_count = 0
+
+    print(
+        f"\n        === Step 6: Skill-by-Skill Matching (model={MODEL}, ads={len(ads)}, cvs={len(cvs)}) ===\n",
+        flush=True,
+    )
+    for ad_filename, ad_text in ads:
+        job_prompt = ANTI_HALLUCINATION_PROMPT_TEMPLATE.format(text=ad_text)
+        job = _extract_with_prompt(ad_text, job_prompt)
+        if job is None or not job.must_have:
+            print(f"  [SKIP] {ad_filename}: no must_have skills extracted", flush=True)
+            continue
+
+        report[ad_filename] = {}
+        for cv_filename, cv_text in cvs:
+            matches, downgraded = _match_with_stats(job, cv_text)
+            downgraded_count += downgraded
+            report[ad_filename][cv_filename] = [m.model_dump() for m in matches]
+
+            met_skills = [m.skill for m in matches if m.met]
+            print(
+                f"  {ad_filename} x {cv_filename}: "
+                f"{len(met_skills)}/{len(matches)} met -> {met_skills}",
+                flush=True,
+            )
+
+    out_path = OUTPUTS_DIR / f"step6_matches_{MODEL.replace(':', '_')}.json"
+    out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nSaved Step 6 matches to {out_path} (downgraded={downgraded_count})", flush=True)
+    return report
+
+
+# if __name__ == "__main__":
+#     ads = None
+#  # ...
+
+#     if 6 in RUN_STEPS:
+#         run_step6()
 
 # ----------------------- End of Code Part 2.6 --------------------------
 
 # Output Part 2.6:
 
+        # === Step 6: Skill-by-Skill Matching (model=llama3.2:1b, ads=10, cvs=2) ===
+
+#   01_greenleaf_junior_python.txt x jordan_lee.txt: 2/2 met -> ['Python', 'SQL']
+#   01_greenleaf_junior_python.txt x sam_rivera.txt: 2/2 met -> ['Python', 'SQL']
+#   [SKIP] 02_lumen_data_analyst.txt: no must_have skills extracted
+#   [SKIP] 03_cobalt_senior_backend.txt: no must_have skills extracted
+#   04_bluepeak_ml_engineer.txt x jordan_lee.txt: 3/4 met -> ['Python', 'pandas', 'scikit-learn']
+#   [OVERRIDE] 'model deployment': model met=True, quote not in CV -> met=False
+#   04_bluepeak_ml_engineer.txt x sam_rivera.txt: 3/4 met -> ['Python', 'pandas', 'scikit-learn']
+#   05_harbor_it_support.txt x jordan_lee.txt: 1/2 met -> ['basic networking']
+#   05_harbor_it_support.txt x sam_rivera.txt: 1/2 met -> ['basic networking']
+#   [SKIP] 06_pixelforge_junior_web.txt: no must_have skills extracted
+#   07_atlas_ai_chatbot.txt x jordan_lee.txt: 1/1 met -> ['Python']
+#   07_atlas_ai_chatbot.txt x sam_rivera.txt: 1/1 met -> ['Python']
+#   [SKIP] 08_orbit_python_junior_es.txt: no must_have skills extracted
+#   [SKIP] 09_solace_tech_ninja.txt: no must_have skills extracted
+#   10_riverbank_bi_developer.txt x jordan_lee.txt: 4/4 met -> ['SQL', 'data modelling', 'ETL', 'Power BI']
+#   10_riverbank_bi_developer.txt x sam_rivera.txt: 4/4 met -> ['SQL', 'data modelling', 'ETL', 'Power BI']
+
+# Saved Step 6 matches to C:\...\GitLexicon\8. LLM\PROJECT - JobbApp\outputs\step6_matches_llama3.2_1b.json (downgraded=1)
 
 #---------------------------- End of Part 2.6  ---------------------------
 
 
 
-
 #-------------------------------------------------------------------
-#          Part 2.7 · 
+#          Part 2.7 · The score is calculated by code
 #-------------------------------------------------------------------
 
+# Calculate the match score in Python: the share of must-have skills that are met, as a percentage.
+# The model never gives the score. Rank the ten ads for each CV, and print the top three with their
+# scores and evidence.
+# Do the ranking yourself first, without the program. 
+# Compare: where do you and the program disagree, and why?
+#   Done when: a ranking for both CVs, and a short comparison with your own ranking.
 
 
 # Code Part 2.7:

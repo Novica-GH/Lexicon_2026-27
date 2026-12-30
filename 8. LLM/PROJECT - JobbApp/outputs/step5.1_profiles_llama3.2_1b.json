@@ -1,0 +1,48 @@
+{
+  "jordan_lee.txt": {
+    "name": "Jordan Lee",
+    "skills": [
+      "Excel",
+      "SQL",
+      "Power BI",
+      "Python (pandas)"
+    ],
+    "experience": [
+      {
+        "role": "Store Manager",
+        "place": "Corner Market Group",
+        "years": "2016-2025"
+      }
+    ],
+    "education": [
+      ""
+    ]
+  },
+  "sam_rivera.txt": {
+    "name": "Sam Rivera",
+    "skills": [
+      "Python",
+      "SQL",
+      "Git",
+      "pandas",
+      "scikit-learn",
+      "Flask",
+      "REST APIs (requests)",
+      "Docker",
+      "MongoDB"
+    ],
+    "experience": [
+      {
+        "role": "Junior developer",
+        "place": "",
+        "years": null
+      },
+      {
+        "role": "Warehouse team leader",
+        "place": "FastFreight",
+        "years": ":[{"
+      }
+    ],
+    "education": null
+  }
+}

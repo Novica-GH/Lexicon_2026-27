@@ -1,0 +1,18 @@
+{
+  "before": {
+    "label": "before",
+    "model": "llama3.2:1b",
+    "salary": 0,
+    "deadline": 0,
+    "skills": 1,
+    "total": 1
+  },
+  "after": {
+    "label": "after",
+    "model": "llama3.2:1b",
+    "salary": 0,
+    "deadline": 0,
+    "skills": 0,
+    "total": 0
+  }
+}
