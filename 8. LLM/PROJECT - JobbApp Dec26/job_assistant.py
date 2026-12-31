@@ -2,6 +2,7 @@
 #           2026-12-28/31 LLM - PROJECT: The job application assistant
 #********************************************************************************************
 
+
 # Job seekers spend hours reading ads and writing cover letters. 
 # In this project you build an assistant that reads job ads, compares them with a CV, 
 # and writes a cover letter that only uses true facts from the CV. 
@@ -38,6 +39,8 @@
 # Every skill, every year and every company in a letter must be in the CV. 
 # When the model and your code disagree, your code wins.
 #------------------------------------------------------------------------
+
+
 
 ############################################################################
 #####               Part 1 · Read the job ads                       #######
@@ -174,6 +177,7 @@ def load_labels_by_file(csv_path: Path = LABELS_CSV) -> dict[str, dict[str, str]
 #---------------------------- End of Part 1.1  -------------------------------------------------
 
 
+#####################################################################
 #-------------------------------------------------------------------
 #          Part 1.2 · Extract the job ad with a schema
 #-------------------------------------------------------------------
@@ -402,6 +406,7 @@ def extract_job(text: str) -> JobAd | None:
 #---------------------------- End of Part 1.2  -------------------------------------------------
 
 
+####################################################################
 #-------------------------------------------------------------------
 #          Part 1.3 · Measure and improve the extraction
 #-------------------------------------------------------------------
@@ -680,7 +685,7 @@ def run_step3(ads: list[tuple[str, str]] | None = None) -> list[dict]:
 #---------------------------- End of Part 1.3  -------------------------------------------------
 
 
-
+###################################################################
 #-------------------------------------------------------------------
 #          Part 1.4 · Don't invent what isn't there
 #-------------------------------------------------------------------

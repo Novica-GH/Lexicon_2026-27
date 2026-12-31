@@ -8,7 +8,6 @@
 **Model:** `llama3.2:1b` (local Ollama)  
 **Scope:** Steps 1–11 (schema-backed extraction, evidence-verified skill matching, deterministic scoring, grounded cover letter generation, dual fact-checking, adversarial testing, and temperature comparison)
 
----
 
 ## 1. System Overview & Guardrails
 
@@ -19,7 +18,6 @@ The pipeline is structured so that probabilistic generation is isolated from sco
 - **Dual fact-checking with bounded retry:** Every cover letter passes both a code check (word count up to 200, numbers present in CV/ad, entity boundary checks) and a second-pass LLM check. Failures trigger at most one retry before being labeled `needs a human`.
 - **Adversarial defenses (Step 10):** Untrusted ad lines matching injection patterns are stripped prior to prompting, Spanish ads are flagged and checked for target-language alignment, and ads lacking actionable requirements are separated from normal `0.0%` rankings.
 
----
 
 ## 2. Final Prompts
 
@@ -56,6 +54,7 @@ Example:
   User markers -> job requires Python and SQL; CV mentions 'Python (pandas)' and 'SQL'.
   Output -> 'Dear Hiring Team, I am excited to apply for the role. In my background, I have worked with Python (pandas) and SQL as noted in my CV, and I enjoy turning practical data into clear decisions. I would welcome the opportunity to discuss how I can contribute. Best regards, Candidate'
 
+
   ## 3. Prompt Logs & Scores
 
   ### 3.1 Extraction Prompt Log
@@ -71,6 +70,7 @@ Version	Summary of Change	Observed Behavior / Score
 v1	Minimal role/task/constraints, no example	Short drafts, inconsistent grounding
 v2	Explicit ### ... ### markers + anti-fabrication rules	Better structure; occasional pronoun/style drift
 v3	Full checklist (role, task, context, format, examples, constraints)	179 words (jordan_lee.txt) and 82 words (sam_rivera.txt); both OK on attempt 1 after Step 9 regex/filter fixes, with minor few-shot leakage
+
 
 ## 4. Results Table (Extraction Scores & Letter Status)
 
@@ -94,6 +94,7 @@ Temperature	Passed	Total	Pass Rate	Selected Role
 0.7	6	6	100.0%	Optional creative phrasing; 0.2 kept as balanced letter default
 
 
+
 ## 5. Three Mistakes the Assistant Still Makes (and Why)
 
 1. Few-shot leakage from the system prompt: Both cover letters copied phrasing from the v3 Example: block (most visibly in sam_rivera.txt). Small 1B models over-attend to literal surface templates when capacity for synthesis is tight.
@@ -101,6 +102,7 @@ Temperature	Passed	Total	Pass Rate	Selected Role
 2. Boilerplate & formatting drift in the LLM judge: In early Step 9 runs, model_fact_check returned introductory filler ("Here are the unsupported claims...") plus blank lines instead of OK, causing false failures until code-side filtering was added.
 
 3. Placeholder/meta requirements on noisy ads: On 09_solace_tech_ninja.txt, extraction returned labels like must_have and must-have as real_reqs=True, requiring substring/placeholder filtering in has_real_requirements().
+
 
 
 ## 6. Should a Job Seeker Send a Letter Without Reading It?
@@ -114,6 +116,7 @@ No. Even with deterministic scoring, quote checks, and dual fact-checking, autom
 3. No template leakage or language drift: Remove copied example sentences and confirm idiomatic phrasing in the target language.
 
 4. Tone & completeness: Ensure the letter adds genuine motivation rather than generic filler.
+
 
 
 ## 7. Optional Enhancement (Go Further): Skill-Gap Recommendations
