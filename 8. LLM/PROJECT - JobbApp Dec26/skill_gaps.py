@@ -27,6 +27,7 @@ def build_skill_gap_recommendations(
 
     recommendations: dict[str, list[dict[str, object]]] = {}
 
+
     for cv_name, rank_entry in rankings_data.items():
         missing_counter: Counter[str] = Counter()
         example_ads: dict[str, list[str]] = {}
@@ -67,9 +68,11 @@ def build_skill_gap_recommendations(
 if __name__ == "__main__":
     build_skill_gap_recommendations()
 
+
+
 #################
 # Output: 
 ###############
-
+#***********************************************************************************
 # Saved skill-gap recommendations to outputs\go_further_skill_gaps_llama3.2_1b.json
 #**********************************************************************************

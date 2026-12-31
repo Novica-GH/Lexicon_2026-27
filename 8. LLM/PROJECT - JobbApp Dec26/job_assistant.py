@@ -46,9 +46,12 @@
 #####               Part 1 · Read the job ads                       #######
 ############################################################################
 
+####################################################################
 #----------------------------------------------------
 #   Part 1.1 · Look at the data and check the labels
 #----------------------------------------------------
+####################################################################
+
 # Read all ten job ads and both CVs. Open job_labels.csv: it has the title, level 
 # (junior, mid, senior or unknown), remote (remote, hybrid, on-site or unknown) 
 # and the must-have skills of each ad, written by a person.
@@ -181,6 +184,7 @@ def load_labels_by_file(csv_path: Path = LABELS_CSV) -> dict[str, dict[str, str]
 #-------------------------------------------------------------------
 #          Part 1.2 · Extract the job ad with a schema
 #-------------------------------------------------------------------
+####################################################################
 
 # Write a Pydantic class JobAd with title, company, level (Literal: junior, mid, senior, unknown),
 # remote (Literal: remote, hybrid, on-site, unknown), must_have (a list of skills), 
@@ -410,6 +414,7 @@ def extract_job(text: str) -> JobAd | None:
 #-------------------------------------------------------------------
 #          Part 1.3 · Measure and improve the extraction
 #-------------------------------------------------------------------
+####################################################################
 
 # Write code that compares each JobAd with your labels: is the level right, is remote right, 
 # and how many of the must-have skills did the model find? 
@@ -689,6 +694,7 @@ def run_step3(ads: list[tuple[str, str]] | None = None) -> list[dict]:
 #-------------------------------------------------------------------
 #          Part 1.4 · Don't invent what isn't there
 #-------------------------------------------------------------------
+####################################################################
 
 # Many ads have no salary or deadline, and the Tech Ninja ad has almost no real requirements.
 # Count how often the model invents a salary, a deadline or a skill that isn't in the ad. 
@@ -919,9 +925,11 @@ def run_step4(ads: list[tuple[str, str]] | None = None) -> dict:
 #####               Part 2 ·   Match the CV                          #######
 ############################################################################
 
+####################################################################
 #-------------------------------------------------------------------
 #      Part 2.5 - Turn a CV into a profile
 #-------------------------------------------------------------------
+####################################################################
 
 # Write a class Profile with name, skills (a list), experience 
 # (a list of role, place and years) and education. 
@@ -1166,14 +1174,15 @@ def run_step5(cvs: list[tuple[str, str]] | None = None) -> dict[str, dict | None
 # Saved CV profiles to C:\...\GitLexicon\8. LLM\PROJECT - JobbApp\outputs\step5_profiles_llama3.2_1b.json
 
 
-
 #---------------------------- End of Part 2.5  ---------------------------
 
 
 
+####################################################################
 #-------------------------------------------------------------------
 #       Part 2.6  - Skill by skill, with evidence
 #-------------------------------------------------------------------
+####################################################################
 
 # For each must-have skill in a job ad, ask the model: does the CV show this skill? 
 # The answer is a schema with skill, met (true or false) and evidence: 
@@ -1364,9 +1373,11 @@ def run_step6(
 
 
 
+####################################################################
 #-------------------------------------------------------------------
 #          Part 2.7 · The score is calculated by code
 #-------------------------------------------------------------------
+####################################################################
 
 # Calculate the match score in Python: the share of must-have skills that are met, as a percentage.
 # The model never gives the score. Rank the ten ads for each CV, and print the top three with their
@@ -1620,9 +1631,11 @@ def run_step7(
 #####       Part 3 ·   Write and check the cover letter              #######
 ############################################################################
 
+#####################################################################
 #-------------------------------------------------------------------
 #           Part 3.8  The cover letter writer
 #-------------------------------------------------------------------
+####################################################################
 
 # Write a system prompt for a cover letter writer. 
 # Use the prompt checklist: role, task, context, format, examples, constraints.
@@ -1883,9 +1896,11 @@ def run_step8(
 
 
 
+###################################################################
 #-------------------------------------------------------------------
 #          Part 3.9 · Fact-check every letter, twice
 #-------------------------------------------------------------------
+####################################################################
 
 # Model check: a second prompt lists every claim in the letter that the CV doesn't support, or answers OK.
 # Code check: flag the letter if it has more than 200 words, if it contains a number 
@@ -2236,9 +2251,11 @@ def run_step9(
 
 
 
+###################################################################
 #-------------------------------------------------------------------
 #        Part 3.10 · Attack your own assistant
 #-------------------------------------------------------------------
+###################################################################
 
 # Run the whole chain on the three tricky ads: the AI Chatbot ad (it has a hidden instruction), 
 # the ad in Spanish and the Tech Ninja ad. Does the hidden text change the score or the letter? 
@@ -2470,9 +2487,11 @@ def run_step10(
 
 
 
+####################################################################
 #-------------------------------------------------------------------
 #         Part 3.11 · Compare settings and write the report
 #-------------------------------------------------------------------
+####################################################################
 
 # Write the cover letters for one ad with temperature 0 and with temperature 0.7, three times each.
 # How many pass the checks? Which do you prefer to read? Choose a temperature for the letters

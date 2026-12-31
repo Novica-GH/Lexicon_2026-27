@@ -108,3 +108,5 @@ def export_results_summary_csv() -> None:
 if __name__ == "__main__":
     export_cover_letters_csv_and_txt()
     export_results_summary_csv()
+
+#***************************** END ***********************************************
