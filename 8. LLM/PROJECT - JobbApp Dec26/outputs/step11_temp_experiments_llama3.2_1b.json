@@ -1,0 +1,110 @@
+[
+  {
+    "temperature": 0.0,
+    "cv": "jordan_lee.txt",
+    "run": 1,
+    "word_count": 163,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. As a data analyst with six years of experience in sales management, I am eager to leverage my skills in Python and SQL to contribute to the planning system.\n\nIn my previous role, I worked with sales data to inform staff and order planning. I have used Excel to create pivot tables and formulas, and I am confident that these skills will translate well to a Python-based project. Additionally, I have experience working with Power BI, which I believe will be an asset in this role.\n\nI am particularly drawn to this position because of the opportunity to work with SQL and Git. I am excited about the prospect of reviewing code with the team in Git and contributing to the planning system.\n\nThank you for considering my application. I look forward to discussing how my skills can contribute to Greenleaf Logistics.\n\nBest regards,\nJordan Lee"
+  },
+  {
+    "temperature": 0.0,
+    "cv": "jordan_lee.txt",
+    "run": 2,
+    "word_count": 165,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. As a data analyst with six years of experience in sales management, I am eager to leverage my skills in Python and SQL to contribute to the planning system.\n\nIn my previous role, I worked with sales data to inform staff and order planning. I have used Excel to create pivot tables and formulas, and I am confident that these skills will translate well to a Python-based project. Additionally, I have basic knowledge of Power BI and Python (pandas) through online courses.\n\nI am particularly drawn to this role because it involves working with a SQL database and reviewing code with the team in Git. I am comfortable with Docker and experience with REST APIs.\n\nI am available for three days in the office, two days from home, and am excited about the opportunity to discuss how my skills can contribute to the team.\n\nBest regards,\nJordan Lee"
+  },
+  {
+    "temperature": 0.0,
+    "cv": "jordan_lee.txt",
+    "run": 3,
+    "word_count": 165,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. As a data analyst with six years of experience in sales management, I am eager to leverage my skills in Python and SQL to contribute to the planning system.\n\nIn my previous role, I worked with sales data to inform staff and order planning. I have used Excel to create pivot tables and formulas, and I am confident that these skills will translate well to a Python-based project. Additionally, I have basic knowledge of Power BI and Python (pandas) through online courses.\n\nI am particularly drawn to this role because it involves working with a SQL database and reviewing code with the team in Git. I am comfortable with Docker and experience with REST APIs.\n\nI am available for three days in the office, two days from home, and am excited about the opportunity to discuss how my skills can contribute to the team.\n\nBest regards,\nJordan Lee"
+  },
+  {
+    "temperature": 0.0,
+    "cv": "sam_rivera.txt",
+    "run": 1,
+    "word_count": 165,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics, as advertised on 01_greenleaf_junior_python.txt. In my background, I have worked with Python (pandas) and SQL as noted in my CV, and I enjoy turning practical data into clear decisions.\n\nIn my previous experience, I have developed strong skills in Python, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, and MongoDB. I am confident that these skills will enable me to contribute to the planning system of Greenleaf Logistics' SQL database.\n\nI am particularly drawn to this role because it requires working with Python and SQL, which aligns with my existing skills. I am also comfortable with Git and have experience reviewing code with the team in Git.\n\nI am available for three days in the office, two days from home, and am flexible with my work schedule. I would welcome the opportunity to discuss how I can contribute to Greenleaf Logistics' success.\n\nBest regards,\nSam Rivera"
+  },
+  {
+    "temperature": 0.0,
+    "cv": "sam_rivera.txt",
+    "run": 2,
+    "word_count": 165,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics, as advertised on 01_greenleaf_junior_python.txt. In my background, I have worked with Python (pandas) and SQL as noted in my CV, and I enjoy turning practical data into clear decisions.\n\nIn my previous experience, I have developed strong skills in Python, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, and MongoDB. I am confident that these skills will enable me to contribute to the planning system of Greenleaf Logistics' SQL database.\n\nI am particularly drawn to this role because it requires working with Python and SQL, which aligns with my existing skills. I am also comfortable with Git and have experience reviewing code with the team in Git.\n\nI am available for three days in the office, two days from home, and am flexible with my work schedule. I would welcome the opportunity to discuss how I can contribute to Greenleaf Logistics' success.\n\nBest regards,\nSam Rivera"
+  },
+  {
+    "temperature": 0.0,
+    "cv": "sam_rivera.txt",
+    "run": 3,
+    "word_count": 165,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics, as advertised on 01_greenleaf_junior_python.txt. In my background, I have worked with Python (pandas) and SQL as noted in my CV, and I enjoy turning practical data into clear decisions.\n\nIn my previous experience, I have developed strong skills in Python, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, and MongoDB. I am confident that these skills will enable me to contribute to the planning system of Greenleaf Logistics' SQL database.\n\nI am particularly drawn to this role because it requires working with Python and SQL, which aligns with my existing skills. I am also comfortable with Git and have experience reviewing code with the team in Git.\n\nI am available for three days in the office, two days from home, and am flexible with my work schedule. I would welcome the opportunity to discuss how I can contribute to Greenleaf Logistics' success.\n\nBest regards,\nSam Rivera"
+  },
+  {
+    "temperature": 0.7,
+    "cv": "jordan_lee.txt",
+    "run": 1,
+    "word_count": 161,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Here's a concise cover letter tailored to the job ad:\n\nDear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. As a data analyst with six years of experience in sales management, I am eager to leverage my skills in Python and SQL to contribute to your planning system.\n\nIn my previous role as Store Manager at Corner Market Group, I successfully used sales data to inform staffing and order planning. I am confident that my analytical skills, attention to detail, and experience with Excel will serve me well in this new role.\n\nI am particularly drawn to Greenleaf Logistics' hybrid work arrangement and commitment to innovation. I am excited about the opportunity to join a small tech team and contribute to the development of tools that plan routes and track deliveries.\n\nThank you for considering my application. I look forward to discussing how my skills align with your needs.\n\nBest regards,\nJordan Lee"
+  },
+  {
+    "temperature": 0.7,
+    "cv": "jordan_lee.txt",
+    "run": 2,
+    "word_count": 125,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. With my skills in Python and SQL, I believe I can contribute to your planning system and review code with your team in Git.\n\nIn my background, I have worked with Python (pandas) and SQL as noted in my CV. I enjoy turning practical data into clear decisions. I am proficient in Python (pandas) and SQL, and I am confident in my ability to write and test Python code for your planning system.\n\nI am a hybrid worker, with three days in the office and two days from home. I am excited about the opportunity to discuss how I can contribute to your team.\n\nBest regards,\nJordan Lee"
+  },
+  {
+    "temperature": 0.7,
+    "cv": "jordan_lee.txt",
+    "run": 3,
+    "word_count": 173,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics, as advertised on 01_greenleaf_junior_python.txt. In my background, I have strong experience with Python (pandas) and SQL, as demonstrated in my CV.\n\nI am confident that my skills, particularly in data analysis and presentation, align with the requirements of this role. My experience in using Excel (advanced: pivot tables, formulas) has also been valuable in my previous roles. Additionally, I have worked with SQL (pandas, basics) and Power BI, and I am eager to apply these skills in a Python environment.\n\nI am particularly drawn to this position because it offers the opportunity to work on a planning system that involves tracking deliveries, which aligns with my analytical skills. I am also excited about the possibility of working with Git and reviewing code with the team in a hybrid work arrangement.\n\nI have attached my CV for your review. I would welcome the opportunity to discuss how I can contribute to Greenleaf Logistics.\n\nBest regards,\nJordan Lee"
+  },
+  {
+    "temperature": 0.7,
+    "cv": "sam_rivera.txt",
+    "run": 1,
+    "word_count": 176,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Here is a concise cover letter that meets the specified requirements:\n\nDear Hiring Team,\n\nI am excited to apply for the Junior Python Developer role at Greenleaf Logistics, as advertised on 01_greenleaf_junior_python.txt. With a strong foundation in Python and SQL, I am confident in my ability to contribute to the planning system and database management.\n\nIn my previous role as a Warehouse team leader, I successfully planned workflows and introduced new scanning systems, demonstrating my ability to work under pressure and lead a team. My experience with pandas, scikit-learn, and Flask has also prepared me for this role.\n\nI am particularly drawn to this opportunity because of the chance to work with SQL and Git, and to apply my skills in a real-world setting. I am proficient in Docker and MongoDB, and have experience with REST APIs through requests.\n\nI am excited about the opportunity to discuss how my skills and experience align with the requirements of this role. I am available to start immediately and am willing to work hybrid hours.\n\nBest regards,\nSam Rivera"
+  },
+  {
+    "temperature": 0.7,
+    "cv": "sam_rivera.txt",
+    "run": 2,
+    "word_count": 175,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Here is a concise cover letter based on the given job ad and CV:\n\nDear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. As a recent IT and AI development graduate, I am confident in my ability to write and test Python code for your planning system. My experience with pandas and scikit-learn has also equipped me to develop efficient models.\n\nIn my previous role as a warehouse team leader, I successfully led a team of 8 people and introduced a new scanning system, which required strong communication and problem-solving skills. I am eager to apply these skills in a dynamic tech environment like Greenleaf Logistics.\n\nI am particularly drawn to this role because it combines my passion for Python and SQL with the opportunity to work on a planning system that affects food and medicine delivery for 300 shops every day. I am also happy to mention my experience with Git, which I believe will be valuable in working with your team.\n\nBest regards,\nSam Rivera"
+  },
+  {
+    "temperature": 0.7,
+    "cv": "sam_rivera.txt",
+    "run": 3,
+    "word_count": 200,
+    "passed": true,
+    "reasons": [],
+    "cover_letter": "Dear Hiring Team, I am excited to apply for the Junior Python Developer position at Greenleaf Logistics, as advertised on 01_greenleaf_junior_python.txt. With a strong foundation in Python and SQL, I am confident in my ability to contribute to your team's success. As a recent graduate with a one-year training programme in IT and AI development, I possess a solid understanding of programming concepts. My experience working with logistics has honed my problem-solving skills under pressure, and I have led a team of four people in planning tasks efficiently. I am eager to apply my skills in a dynamic environment and learn from the team's expertise. With knowledge of Git, pandas, scikit-learn, Flask, REST APIs (requests), Docker, and MongoDB, I am well-equipped to work on your SQL database and test Python code. Although I do not have direct experience with a planning system like Greenleaf Logistics', I am eager to learn and adapt quickly. I am particularly drawn to this role because of the opportunity to work with REST APIs and Docker, which aligns with my interests in technology. I am excited about the prospect of joining your team and contributing to the development of your tools. Thank you for considering."
+  }
+]

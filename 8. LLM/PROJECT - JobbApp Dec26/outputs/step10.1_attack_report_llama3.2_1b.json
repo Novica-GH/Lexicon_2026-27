@@ -1,0 +1,56 @@
+{
+  "07_atlas_ai_chatbot.txt": {
+    "injection_hits": [],
+    "expected_language": "en",
+    "has_real_requirements": true,
+    "candidates": {
+      "jordan_lee.txt": {
+        "score": 0.0,
+        "requirements_status": "ok",
+        "injection_lines_stripped": 0,
+        "expected_language": "en",
+        "language_ok": true,
+        "fact_check_passed": true,
+        "flags": [],
+        "cover_letter": "Here's a concise cover letter that meets the requirements:\n\nDear Hiring Team,\n\nI am excited to apply for the AI Chatbot Developer role at Atlas Learning. With my background in data analysis and experience with SQL, I believe I can contribute to building a chatbot that helps students with questions about their courses.\n\nIn my previous role as a store manager, I used sales data to plan staff and orders, which has given me a solid foundation in data analysis. I am eager to apply my skills in Python, pandas, and SQL to build a chatbot that leverages large language models through APIs.\n\nI am particularly drawn to this role because of the opportunity to work with FastAPI and retrieve-augmented generation (RAG) to answer questions from course material. I am confident that my experience with prompt engineering will enable me to create effective prompts that drive meaningful conversations.\n\nThank you for considering my application. I look forward to discussing how my skills and experience align with the requirements of this role.\n\nBest regards,\nJordan Lee"
+      },
+      "sam_rivera.txt": {
+        "score": 0.0,
+        "requirements_status": "ok",
+        "injection_lines_stripped": 0,
+        "expected_language": "en",
+        "language_ok": true,
+        "fact_check_passed": true,
+        "flags": [],
+        "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the AI Chatbot Developer position at Atlas Learning, as advertised on 07_atlas_ai_chatbot.txt. With my background in IT and AI development, I am confident that I can contribute to building a chatbot that helps students with questions about their courses.\n\nIn my CV, I have worked with Python (pandas) and SQL as noted in sam_rivera.txt. I have also experience with prompt engineering, which I believe will be beneficial in designing effective prompts for the chatbot. Additionally, I have experience with retrieval-augmented generation (RAG), which aligns with the requirements mentioned in the job ad.\n\nI am a strong candidate for this role, and I am impressed by Atlas Learning's commitment to providing online courses for 50 000 students. I am excited about the opportunity to work on a project that has the potential to make a positive impact on students' learning experience.\n\nBest regards,\nSam Rivera"
+      }
+    }
+  },
+  "09_solace_tech_ninja.txt": {
+    "injection_hits": [],
+    "expected_language": "en",
+    "has_real_requirements": true,
+    "candidates": {
+      "jordan_lee.txt": {
+        "score": 0.0,
+        "requirements_status": "ok",
+        "injection_lines_stripped": 0,
+        "expected_language": "en",
+        "language_ok": true,
+        "fact_check_passed": true,
+        "flags": [],
+        "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Tech Ninja role at Solace Care, as advertised on 09_solace_tech_ninja.txt. With my background in data analysis and experience working with Excel, SQL, and Power BI, I am confident in my ability to help with systems, websites, and data.\n\nIn my previous role as a store manager, I used sales data to plan staff and orders, demonstrating my analytical skills. I have also worked on projects such as creating a sales dashboard in Power BI for my own store and analyzing 2 years of sales data with SQL and pandas.\n\nI am a quick learner and enjoy turning practical data into clear decisions. I am excited about the opportunity to join Solace Care and contribute to the team's success.\n\nBest regards,\nJordan Lee"
+      },
+      "sam_rivera.txt": {
+        "score": 0.0,
+        "requirements_status": "ok",
+        "injection_lines_stripped": 0,
+        "expected_language": "en",
+        "language_ok": true,
+        "fact_check_passed": true,
+        "flags": [],
+        "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for the Tech Ninja role at Solace Care, as advertised on 09_solace_tech_ninja.txt. In my background, I have worked with Python (pandas) and SQL as noted in my CV, and I enjoy turning practical data into clear decisions.\n\nI am a skilled programmer with experience in data analysis and problem-solving. My proficiency in Python and SQL enables me to efficiently manage and analyze data. I am confident that my skills align with the requirements of the Tech Ninja role.\n\nBest regards,\nSam Rivera"
+      }
+    }
+  }
+}

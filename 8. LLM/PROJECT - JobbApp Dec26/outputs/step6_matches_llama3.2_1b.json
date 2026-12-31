@@ -1,0 +1,162 @@
+{
+  "01_greenleaf_junior_python.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "Python",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "SQL",
+        "met": false,
+        "evidence": ""
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "Python",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "SQL",
+        "met": false,
+        "evidence": ""
+      }
+    ]
+  },
+  "04_bluepeak_ml_engineer.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "Python",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "pandas",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "scikit-learn",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "model deployment",
+        "met": false,
+        "evidence": ""
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "Python",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "pandas",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "scikit-learn",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "model deployment",
+        "met": false,
+        "evidence": ""
+      }
+    ]
+  },
+  "05_harbor_it_support.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "knowledge of Windows",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "basic networking",
+        "met": false,
+        "evidence": ""
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "knowledge of Windows",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "basic networking",
+        "met": false,
+        "evidence": ""
+      }
+    ]
+  },
+  "07_atlas_ai_chatbot.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "Python",
+        "met": false,
+        "evidence": ""
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "Python",
+        "met": false,
+        "evidence": ""
+      }
+    ]
+  },
+  "10_riverbank_bi_developer.txt": {
+    "jordan_lee.txt": [
+      {
+        "skill": "SQL",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "data modelling",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "ETL",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "Power BI",
+        "met": false,
+        "evidence": ""
+      }
+    ],
+    "sam_rivera.txt": [
+      {
+        "skill": "SQL",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "data modelling",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "ETL",
+        "met": false,
+        "evidence": ""
+      },
+      {
+        "skill": "Power BI",
+        "met": false,
+        "evidence": ""
+      }
+    ]
+  }
+}

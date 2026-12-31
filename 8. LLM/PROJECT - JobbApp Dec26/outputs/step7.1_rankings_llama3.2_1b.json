@@ -1,0 +1,356 @@
+{
+  "jordan_lee.txt": {
+    "top_3": [
+      {
+        "ad": "10_riverbank_bi_developer.txt",
+        "score": 100.0,
+        "met_count": 4,
+        "total_count": 4,
+        "evidence": [
+          {
+            "skill": "SQL",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "data modelling",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "ETL",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "Power BI",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 100.0,
+        "met_count": 2,
+        "total_count": 2,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "SQL",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "07_atlas_ai_chatbot.txt",
+        "score": 100.0,
+        "met_count": 1,
+        "total_count": 1,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I used sales data every week to plan staff and orders."
+          }
+        ]
+      }
+    ],
+    "all_ads": [
+      {
+        "ad": "10_riverbank_bi_developer.txt",
+        "score": 100.0,
+        "met_count": 4,
+        "total_count": 4,
+        "evidence": [
+          {
+            "skill": "SQL",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "data modelling",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "ETL",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "Power BI",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 100.0,
+        "met_count": 2,
+        "total_count": 2,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "SQL",
+            "evidence": "In my last job I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "07_atlas_ai_chatbot.txt",
+        "score": 100.0,
+        "met_count": 1,
+        "total_count": 1,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "04_bluepeak_ml_engineer.txt",
+        "score": 75.0,
+        "met_count": 3,
+        "total_count": 4,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "pandas",
+            "evidence": "I used sales data every week to plan staff and orders."
+          },
+          {
+            "skill": "scikit-learn",
+            "evidence": "I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "05_harbor_it_support.txt",
+        "score": 50.0,
+        "met_count": 1,
+        "total_count": 2,
+        "evidence": [
+          {
+            "skill": "basic networking",
+            "evidence": "I used sales data every week to plan staff and orders."
+          }
+        ]
+      },
+      {
+        "ad": "02_lumen_data_analyst.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "03_cobalt_senior_backend.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "06_pixelforge_junior_web.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "08_orbit_python_junior_es.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "09_solace_tech_ninja.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      }
+    ]
+  },
+  "sam_rivera.txt": {
+    "top_3": [
+      {
+        "ad": "10_riverbank_bi_developer.txt",
+        "score": 100.0,
+        "met_count": 4,
+        "total_count": 4,
+        "evidence": [
+          {
+            "skill": "SQL",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "data modelling",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "ETL",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "Power BI",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 100.0,
+        "met_count": 2,
+        "total_count": 2,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "SQL",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "07_atlas_ai_chatbot.txt",
+        "score": 100.0,
+        "met_count": 1,
+        "total_count": 1,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      }
+    ],
+    "all_ads": [
+      {
+        "ad": "10_riverbank_bi_developer.txt",
+        "score": 100.0,
+        "met_count": 4,
+        "total_count": 4,
+        "evidence": [
+          {
+            "skill": "SQL",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "data modelling",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "ETL",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "Power BI",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 100.0,
+        "met_count": 2,
+        "total_count": 2,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "SQL",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "07_atlas_ai_chatbot.txt",
+        "score": 100.0,
+        "met_count": 1,
+        "total_count": 1,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "04_bluepeak_ml_engineer.txt",
+        "score": 75.0,
+        "met_count": 3,
+        "total_count": 4,
+        "evidence": [
+          {
+            "skill": "Python",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "pandas",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          },
+          {
+            "skill": "scikit-learn",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "05_harbor_it_support.txt",
+        "score": 50.0,
+        "met_count": 1,
+        "total_count": 2,
+        "evidence": [
+          {
+            "skill": "basic networking",
+            "evidence": "I recently finished a one-year training programme in IT and AI development."
+          }
+        ]
+      },
+      {
+        "ad": "02_lumen_data_analyst.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "03_cobalt_senior_backend.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "06_pixelforge_junior_web.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "08_orbit_python_junior_es.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "09_solace_tech_ninja.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      }
+    ]
+  }
+}

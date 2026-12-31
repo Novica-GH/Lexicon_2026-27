@@ -1,0 +1,49 @@
+{
+  "jordan_lee.txt": {
+    "top_ad": "01_greenleaf_junior_python.txt",
+    "status": "needs a human",
+    "attempts": 2,
+    "reasons": [
+      "[CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. With']",
+      "[MODEL] Here are the comparisons between the CV and COVER LETTER:",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] "
+    ],
+    "initial_reasons": [
+      "[CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. With']",
+      "[MODEL] Here are the unsupported claims compared against the CV:",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] "
+    ],
+    "word_count": 174,
+    "cover_letter": "Here's a concise cover letter that meets the requirements:\n\nDear Hiring Team,\n\nI am excited to apply for the Junior Python Developer role at Greenleaf Logistics. With my background in data analysis and experience working with sales data, I am confident in my ability to contribute to your team.\n\nIn my previous role as a Store Manager at Corner Market Group, I used Excel to analyze sales data and present insights to the regional manager. I also used SQL to manage our database and perform basic data analysis. I am eager to apply these skills in a new context and learn more about Python programming.\n\nI am particularly drawn to this role because of the opportunity to work with a small tech team and build tools that plan routes and track deliveries. I am excited about the prospect of joining a hybrid team and contributing to the development of our planning system.\n\nThank you for considering my application. I look forward to discussing how I can contribute to Greenleaf Logistics.\n\nBest regards,\nJordan Lee"
+  },
+  "sam_rivera.txt": {
+    "top_ad": "01_greenleaf_junior_python.txt",
+    "status": "needs a human",
+    "attempts": 2,
+    "reasons": [
+      "[CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. With', 'REST APIs. I']",
+      "[MODEL] Here are the unsupported claims compared against the CV:",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] "
+    ],
+    "initial_reasons": [
+      "[CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. In']",
+      "[MODEL] Here are the unsupported claims compared against the CV:",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] ",
+      "[MODEL] "
+    ],
+    "word_count": 156,
+    "cover_letter": "Here's a concise cover letter based on the provided job ad and CV:\n\nDear Hiring Team,\n\nI am excited to apply for the Junior Python Developer position at Greenleaf Logistics. With my background in logistics, I have developed strong problem-solving skills and experience working with databases and code review. In my previous role as Warehouse team leader, I successfully planned the work of a team and introduced a new scanning system.\n\nIn my CV, you can find that I have worked with Python (pandas) and SQL. I am proficient in Git and have experience with REST APIs. I am also familiar with Docker and MongoDB. My skills align with the requirements of this role, and I am confident that I can contribute to the planning system and review code with the team.\n\nI would welcome the opportunity to discuss how I can contribute to Greenleaf Logistics. Thank you for considering my application.\n\nBest regards,\nSam Rivera"
+  }
+}

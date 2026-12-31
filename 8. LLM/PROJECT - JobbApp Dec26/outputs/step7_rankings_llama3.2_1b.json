@@ -1,0 +1,196 @@
+{
+  "jordan_lee.txt": {
+    "top_3": [
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 2,
+        "evidence": []
+      },
+      {
+        "ad": "02_lumen_data_analyst.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "03_cobalt_senior_backend.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      }
+    ],
+    "all_ads": [
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 2,
+        "evidence": []
+      },
+      {
+        "ad": "02_lumen_data_analyst.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "03_cobalt_senior_backend.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "04_bluepeak_ml_engineer.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 4,
+        "evidence": []
+      },
+      {
+        "ad": "05_harbor_it_support.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 2,
+        "evidence": []
+      },
+      {
+        "ad": "06_pixelforge_junior_web.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "07_atlas_ai_chatbot.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 1,
+        "evidence": []
+      },
+      {
+        "ad": "08_orbit_python_junior_es.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "09_solace_tech_ninja.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "10_riverbank_bi_developer.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 4,
+        "evidence": []
+      }
+    ]
+  },
+  "sam_rivera.txt": {
+    "top_3": [
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 2,
+        "evidence": []
+      },
+      {
+        "ad": "02_lumen_data_analyst.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "03_cobalt_senior_backend.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      }
+    ],
+    "all_ads": [
+      {
+        "ad": "01_greenleaf_junior_python.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 2,
+        "evidence": []
+      },
+      {
+        "ad": "02_lumen_data_analyst.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "03_cobalt_senior_backend.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "04_bluepeak_ml_engineer.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 4,
+        "evidence": []
+      },
+      {
+        "ad": "05_harbor_it_support.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 2,
+        "evidence": []
+      },
+      {
+        "ad": "06_pixelforge_junior_web.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "07_atlas_ai_chatbot.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 1,
+        "evidence": []
+      },
+      {
+        "ad": "08_orbit_python_junior_es.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "09_solace_tech_ninja.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 0,
+        "evidence": []
+      },
+      {
+        "ad": "10_riverbank_bi_developer.txt",
+        "score": 0.0,
+        "met_count": 0,
+        "total_count": 4,
+        "evidence": []
+      }
+    ]
+  }
+}

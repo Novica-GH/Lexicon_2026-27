@@ -1,0 +1,40 @@
+Larry King
+Data analyst (career changer) and Junior developer
+
+Profile
+After six years as a store manager I want to work with data full time. 
+In my last job I used sales data every week to plan staff and orders.
+I recently finished a one-year training programme in IT and AI development. 
+Before that I worked for four years in logistics, where I learned to plan, solve problems under time pressure and lead a team.
+
+
+
+
+Skills
+Excel (advanced: pivot tables, formulas), SQL, Power BI, Python (pandas, basics), presenting to groups.
+Python, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, MongoDB.
+
+
+
+Projects
+- Sales dashboard in Power BI for my own store, used by the regional manager.
+- Course project: analysis of 2 years of sales data with SQL and pandas.
+- Booking system: a web app in Flask with a SQL database, deployed on Heroku.
+- Churn model: a model in scikit-learn that predicts which webshop customers will leave.
+- Chatbot: a local chatbot with a language model through Ollama, with chat history and error handling.
+
+Experience
+2019-2025: Store manager, Corner Market Group. Responsible for 15 staff and a yearly budget.
+2016-2019: Sales assistant, Corner Market Group.
+2021-2025: Warehouse team leader, FastFreight. Planned the work of a team of 8 people and introduced a new scanning system.
+2019-2021: Warehouse worker, FastFreight.
+
+
+Education
+2025: Data analysis course (6 months).
+2016: Bachelor in Business Administration.
+2026: IT and AI development programme (1 year).
+
+
+Languages
+English (fluent), Spanish (basic).

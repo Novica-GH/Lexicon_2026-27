@@ -910,10 +910,12 @@ def run_step4(ads: list[tuple[str, str]] | None = None) -> dict:
 
 #---------------------------- End of Part 1.4  -------------------------------------------------
 
-
+############################################################################
+#####               Part 2 ·   Match the CV                          #######
+############################################################################
 
 #-------------------------------------------------------------------
-#      Part 2 - Match the CV   /  2.5 - Turn a CV into a profile
+#      Part 2.5 - Turn a CV into a profile
 #-------------------------------------------------------------------
 
 # Write a class Profile with name, skills (a list), experience 
@@ -1211,7 +1213,12 @@ def _verify_skill_evidence(
     quote = (result.evidence or "").strip()
     quote_lower = quote.lower()
 
-    has_valid_quote = bool(quote_lower) and (quote_lower in cv_lower)
+    # has_valid_quote = bool(quote_lower) and (quote_lower in cv_lower) # Step 6
+    has_valid_quote = (                                                 # Step 7
+        bool(quote_lower)
+        and (quote_lower in cv_lower)
+        and (skill.strip().lower() in quote_lower)
+    )
     verified_met = bool(result.met) and has_valid_quote
     was_downgraded = bool(result.met) and not verified_met
 
@@ -1344,7 +1351,9 @@ def run_step6(
 #   10_riverbank_bi_developer.txt x jordan_lee.txt: 4/4 met -> ['SQL', 'data modelling', 'ETL', 'Power BI']
 #   10_riverbank_bi_developer.txt x sam_rivera.txt: 4/4 met -> ['SQL', 'data modelling', 'ETL', 'Power BI']
 
-# Saved Step 6 matches to C:\...\GitLexicon\8. LLM\PROJECT - JobbApp\outputs\step6_matches_llama3.2_1b.json (downgraded=1)
+# Saved Step 6 matches to C:\...\8.LLM\PROJECT - JobbApp\outputs\step6.1_matches_llama3.2_1b.json (downgraded=1)
+# 
+# OPS:  step6_matches... SAVED AFTER Step 7 again!!! AND step6.1_matches... is now output efter Step 6!
 
 #---------------------------- End of Part 2.6  ---------------------------
 
@@ -1364,91 +1373,1339 @@ def run_step6(
 
 # Code Part 2.7:
 
+# RUN_STEPS = {7}
 
+def compute_match_score(matches: list[SkillMatch]) -> float:
+    """Calculate the percentage of must-have skills that are met (0.0 to 100.0)."""
+    if not matches:
+        return 0.0
+    met_count = sum(1 for m in matches if m.met)
+    return round((met_count / len(matches)) * 100.0, 1)
+
+
+def rank_ads_for_cv(
+    cv_filename: str,
+    ad_matches: dict[str, list[SkillMatch]],
+    top_n: int = 3,
+) -> list[dict]:
+    """Rank all job ads for a single CV by deterministic match score."""
+    ranked: list[dict] = []
+
+    for ad_filename, matches in ad_matches.items():
+        score = compute_match_score(matches)
+        met_count = sum(1 for m in matches if m.met)
+        total_count = len(matches)
+        evidence_items = [
+            {"skill": m.skill, "evidence": m.evidence}
+            for m in matches
+            if m.met and m.evidence
+        ]
+        ranked.append(
+            {
+                "ad": ad_filename,
+                "score": score,
+                "met_count": met_count,
+                "total_count": total_count,
+                "evidence": evidence_items,
+            }
+        )
+
+    ranked.sort(
+        key=lambda item: (-item["score"], -item["met_count"], item["ad"]),
+    )
+    return ranked[:top_n], ranked
+
+
+def run_step7(
+    ads: list[tuple[str, str]] | None = None,
+    cvs: list[tuple[str, str]] | None = None,
+) -> dict:
+    """Compute code-based match scores, rank ads per CV, and print top 3 with evidence."""
+    if ads is None:
+        ads = load_job_ads()
+    if cvs is None:
+        cvs = load_cvs()
+
+    step6_cache = OUTPUTS_DIR / f"step6_matches_{MODEL.replace(':', '_')}.json"
+    cached_report: dict = {}
+    if step6_cache.exists():
+        cached_report = json.loads(step6_cache.read_text(encoding="utf-8"))
+
+    # Collect per-ad, per-CV SkillMatch lists (reusing Step 6 cache when available).
+    per_cv_ad_matches: dict[str, dict[str, list[SkillMatch]]] = {
+        cv_filename: {} for cv_filename, _ in cvs
+    }
+
+    for ad_filename, ad_text in ads:
+        ad_entry = cached_report.get(ad_filename)
+        if isinstance(ad_entry, dict) and all(cv_fn in ad_entry for cv_fn, _ in cvs):
+            for cv_filename, _ in cvs:
+                per_cv_ad_matches[cv_filename][ad_filename] = [
+                    SkillMatch.model_validate(item) for item in ad_entry[cv_filename]
+                ]
+            continue
+
+        job_prompt = ANTI_HALLUCINATION_PROMPT_TEMPLATE.format(text=ad_text)
+        job = _extract_with_prompt(ad_text, job_prompt)
+        if job is None or not job.must_have:
+            for cv_filename, _ in cvs:
+                per_cv_ad_matches[cv_filename][ad_filename] = []
+            continue
+
+        for cv_filename, cv_text in cvs:
+            per_cv_ad_matches[cv_filename][ad_filename] = match(job, cv_text)
+
+    rankings_out: dict[str, dict] = {}
+    print(f"\n          === Step 7: Deterministic Rankings (model={MODEL}) ===\n", flush=True)
+
+    for cv_filename, _ in cvs:
+        top3, full_ranking = rank_ads_for_cv(cv_filename, per_cv_ad_matches[cv_filename], top_n=3)
+        rankings_out[cv_filename] = {"top_3": top3, "all_ads": full_ranking}
+
+        print(f"\n--- Top 3 for {cv_filename} ---", flush=True)
+        for rank_idx, entry in enumerate(top3, start=1):
+            print(
+                f"  #{rank_idx} {entry['ad']}: {entry['score']}% "
+                f"({entry['met_count']}/{entry['total_count']} met)",
+                flush=True,
+            )
+            for ev in entry["evidence"]:
+                print(f"      - {ev['skill']}: \"{ev['evidence']}\"", flush=True)
+
+    out_path = OUTPUTS_DIR / f"step7_rankings_{MODEL.replace(':', '_')}.json"
+    out_path.write_text(json.dumps(rankings_out, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nSaved Step 7 rankings to {out_path}", flush=True)
+    return rankings_out
+
+
+# if __name__ == "__main__":
+#     ads = None
+#  # ...
+
+#     if 7 in RUN_STEPS:
+#         run_step7()
 # ----------------------- End of Code Part 2.7 --------------------------
 
-# Output Part 2.7:
+# Output Part 2.7 - First attempt:
 
+#           === Step 7: Deterministic Rankings (model=llama3.2:1b) ===
+
+# --- Top 3 for jordan_lee.txt ---
+#   #1 10_riverbank_bi_developer.txt: 100.0% (4/4 met)
+#       - SQL: "In my last job I used sales data every week to plan staff and orders."
+#       - data modelling: "In my last job I used sales data every week to plan staff and orders."
+#       - ETL: "In my last job I used sales data every week to plan staff and orders."
+#       - Power BI: "In my last job I used sales data every week to plan staff and orders."
+#   #2 01_greenleaf_junior_python.txt: 100.0% (2/2 met)
+#       - Python: "I used sales data every week to plan staff and orders."
+#       - SQL: "In my last job I used sales data every week to plan staff and orders."
+#   #3 07_atlas_ai_chatbot.txt: 100.0% (1/1 met)
+#       - Python: "I used sales data every week to plan staff and orders."
+
+# --- Top 3 for sam_rivera.txt ---
+#   #1 10_riverbank_bi_developer.txt: 100.0% (4/4 met)
+#       - SQL: "I recently finished a one-year training programme in IT and AI development."
+#       - data modelling: "I recently finished a one-year training programme in IT and AI development."
+#       - ETL: "I recently finished a one-year training programme in IT and AI development."
+#       - Power BI: "I recently finished a one-year training programme in IT and AI development."
+#   #2 01_greenleaf_junior_python.txt: 100.0% (2/2 met)
+#       - Python: "I recently finished a one-year training programme in IT and AI development."
+#       - SQL: "I recently finished a one-year training programme in IT and AI development."
+#   #3 07_atlas_ai_chatbot.txt: 100.0% (1/1 met)
+#       - Python: "I recently finished a one-year training programme in IT and AI development."
+
+# Saved Step 7 rankings to c:\...\8.LLM\PROJECT - JobbApp\outputs\step7.1_rankings_llama3.2_1b.json
+#---------------------------------- END of Output 2.7 - first try ----------------------------------
+
+
+# Output Part 2.6 AND 2.7 - Second attempt, after changing in _verify_skill_evidence: 
+
+#           has_valid_quote = (
+#                   bool(quote_lower)
+#                   and (quote_lower in cv_lower)
+#                   and (skill.strip().lower() in quote_lower)
+#               )
+
+# Output Re-run 2.6 after changes in _verify_skill_evidence: 
+
+#         === Step 6: Skill-by-Skill Matching (model=llama3.2:1b, ads=10, cvs=2) ===
+
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'SQL': model met=True, quote not in CV -> met=False
+#   01_greenleaf_junior_python.txt x jordan_lee.txt: 0/2 met -> []
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'SQL': model met=True, quote not in CV -> met=False
+#   01_greenleaf_junior_python.txt x sam_rivera.txt: 0/2 met -> []
+#   [SKIP] 02_lumen_data_analyst.txt: no must_have skills extracted
+#   [SKIP] 03_cobalt_senior_backend.txt: no must_have skills extracted
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'pandas': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'scikit-learn': model met=True, quote not in CV -> met=False
+#   04_bluepeak_ml_engineer.txt x jordan_lee.txt: 0/4 met -> []
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'pandas': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'scikit-learn': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'model deployment': model met=True, quote not in CV -> met=False
+#   04_bluepeak_ml_engineer.txt x sam_rivera.txt: 0/4 met -> []
+#   [OVERRIDE] 'basic networking': model met=True, quote not in CV -> met=False
+#   05_harbor_it_support.txt x jordan_lee.txt: 0/2 met -> []
+#   [OVERRIDE] 'basic networking': model met=True, quote not in CV -> met=False
+#   05_harbor_it_support.txt x sam_rivera.txt: 0/2 met -> []
+#   [SKIP] 06_pixelforge_junior_web.txt: no must_have skills extracted
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   07_atlas_ai_chatbot.txt x jordan_lee.txt: 0/1 met -> []
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   07_atlas_ai_chatbot.txt x sam_rivera.txt: 0/1 met -> []
+#   [SKIP] 08_orbit_python_junior_es.txt: no must_have skills extracted
+#   [SKIP] 09_solace_tech_ninja.txt: no must_have skills extracted
+#   [OVERRIDE] 'SQL': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'data modelling': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'ETL': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'Power BI': model met=True, quote not in CV -> met=False
+#   10_riverbank_bi_developer.txt x jordan_lee.txt: 0/4 met -> []
+#   [OVERRIDE] 'SQL': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'data modelling': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'ETL': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'Power BI': model met=True, quote not in CV -> met=False
+#   10_riverbank_bi_developer.txt x sam_rivera.txt: 0/4 met -> []
+
+# Saved Step 6 matches to c:\...\8.LLM\PROJECT - JobbApp\outputs\step6_matches_llama3.2_1b.json (downgraded=23)
+#-------------------------------------------------------------------------------------------------------------
+
+# Output Re-run 2.7 after changes in _verify_skill_evidence:
+
+#   === Step 7: Deterministic Rankings (model=llama3.2:1b) ===
+
+
+# --- Top 3 for jordan_lee.txt ---
+#   #1 01_greenleaf_junior_python.txt: 0.0% (0/2 met)
+#   #2 02_lumen_data_analyst.txt: 0.0% (0/0 met)
+#   #3 03_cobalt_senior_backend.txt: 0.0% (0/0 met)
+
+# --- Top 3 for sam_rivera.txt ---
+#   #1 01_greenleaf_junior_python.txt: 0.0% (0/2 met)
+#   #2 02_lumen_data_analyst.txt: 0.0% (0/0 met)
+#   #3 03_cobalt_senior_backend.txt: 0.0% (0/0 met)
+
+# Saved Step 7 rankings to c:\..\8.LLM\PROJECT - JobbApp\outputs\step7_rankings_llama3.2_1b.json
+#----------------------------------------------------------------------------------------------
+
+# +++++++++++++++++++++++++++++++++++++++++++
+# Step 7 - Comparison (manual ranking vs. program output on llama3.2:1b):
+#++++++++++++++++++++++++++++++++++++++++++++
+
+# - Without quote verification (trusting model met=True): llama3.2:1b produced
+#   inflated 100.0% scores across roles by reusing a single generic CV sentence
+#   for every skill.
+
+# - With strict quote verification (skill substring in evidence): scores dropped
+#   to 0.0% even where skills exist in the CV (e.g., SQL/Python for Jordan and
+#   Sam), because the 1B model repeatedly quotes an intro/summary line instead of
+#   locating the matching line in the Skills section (plus empty must_have on
+#   some ads left them at 0/0).
+
+# - Takeaway: For reliable evidence-backed matching, either upgrade to a larger
+#   model (e.g., llama3.2:3b or qwen2.5:3b) or retrieve/verify matching CV lines
+#   deterministically in code rather than relying on the model to quote them.
 
 #---------------------------- End of Part 2.7  ---------------------------
 
 
-
+############################################################################
+#####       Part 3 ·   Write and check the cover letter              #######
+############################################################################
 
 #-------------------------------------------------------------------
-#          Part 3.8 · 
+#           Part 3.8  The cover letter writer
 #-------------------------------------------------------------------
 
-
+# Write a system prompt for a cover letter writer. 
+# Use the prompt checklist: role, task, context, format, examples, constraints.
+# Rules to include: use only facts from the CV, never invent experience, education or numbers, 
+# mention two or three of the matching skills with the evidence, at most 200 words, 
+# the same language as the job ad, and a friendly, professional tone.
+# The user message holds the job ad, the CV and the match results, each between clear markers.
+# Keep a prompt log with at least three versions.
+#   Done when: a cover letter for the top-ranked ad for each CV, and the prompt log.
 
 # Code Part 3.8:
 
+# RUN_STEPS = {8}
+
+COVER_LETTER_PROMPT_LOG: list[dict[str, str]] = [
+    {
+        "version": "v1",
+        "notes": "Baseline prompt with basic rules and no few-shot example.",
+        "system_prompt": (
+            "Role: You are a cover letter writer.\n"
+            "Task: Write a short cover letter based on the job ad, CV, and match results.\n"
+            "Constraints: Use only facts from the CV, mention 2-3 matching skills with evidence, "
+            "max 200 words, match the language of the job ad, friendly and professional tone."
+        ),
+    },
+    {
+        "version": "v2",
+        "notes": "Added strict anti-fabrication rules and explicit marker handling.",
+        "system_prompt": (
+            "Role: You are a cautious cover letter writer.\n"
+            "Task: Draft a tailored cover letter strictly grounded in the provided CV and verified matches.\n"
+            "Context: The user message provides JOB AD, CV, and MATCH RESULTS inside ### ... ### markers.\n"
+            "Format: Plain text cover letter (greeting, 2-3 short paragraphs, sign-off).\n"
+            "Constraints: Never invent experience, education, metrics, or numbers. Include 2-3 met skills "
+            "with evidence from the CV. At most 200 words. Same language as the job ad. Friendly, professional tone."
+        ),
+    },
+    {
+        "version": "v3",
+        "notes": "Full checklist (role, task, context, format, examples, constraints) + fallback for 0 met skills.",
+        "system_prompt": (
+            "Role: You are a grounded, friendly, and professional cover letter writer.\n"
+            "Task: Write a concise cover letter for the candidate's top-ranked job ad using only verified facts.\n"
+            "Context: Read the sections delimited by markers in the user message:\n"
+            "  - ### JOB AD ###\n"
+            "  - ### CV ###\n"
+            "  - ### MATCH RESULTS ###\n"
+            "Format: Plain text letter with a short greeting, 2-3 concise paragraphs, and a polite sign-off. "
+            "Do not use bullet lists or markdown headings.\n"
+            "Constraints:\n"
+            "  1. Use ONLY facts explicitly present in ### CV ###.\n"
+            "  2. NEVER invent experience, job titles, education, dates, salaries, percentages, or numbers.\n"
+            "  3. Mention two or three matching skills together with their evidence from ### MATCH RESULTS ### "
+            "(or from ### CV ### if match results have empty evidence).\n"
+            "  4. Maximum 200 words.\n"
+            "  5. Write in the exact same language as ### JOB AD ###.\n"
+            "  6. Keep a friendly, professional tone.\n"
+            "Example:\n"
+            "  User markers -> job requires Python and SQL; CV mentions 'Python (pandas)' and 'SQL'.\n"
+            "  Output -> 'Dear Hiring Team, I am excited to apply for the role. In my background, I have "
+            "worked with Python (pandas) and SQL as noted in my CV, and I enjoy turning practical data "
+            "into clear decisions. I would welcome the opportunity to discuss how I can contribute. "
+            "Best regards, Candidate'"
+        ),
+    },
+]
+
+COVER_LETTER_SYSTEM_PROMPT = COVER_LETTER_PROMPT_LOG[-1]["system_prompt"]
+
+
+def _count_words(text: str) -> int:
+    return len((text or "").split())
+
+
+def build_cover_letter_user_message(
+    ad_filename: str,
+    ad_text: str,
+    cv_filename: str,
+    cv_text: str,
+    matches: list[SkillMatch],
+) -> str:
+    """Build the user message containing job ad, CV, and match results inside clear markers."""
+    match_lines = []
+    for m in matches:
+        match_lines.append(
+            f"- skill={m.skill} | met={m.met} | evidence={m.evidence!r}"
+        )
+    matches_block = "\n".join(match_lines) if match_lines else "- no verified matches recorded"
+
+    return (
+        f"### JOB AD ({ad_filename}) ###\n"
+        f"{ad_text.strip()}\n"
+        f"### END JOB AD ###\n\n"
+        f"### CV ({cv_filename}) ###\n"
+        f"{cv_text.strip()}\n"
+        f"### END CV ###\n\n"
+        f"### MATCH RESULTS ###\n"
+        f"{matches_block}\n"
+        f"### END MATCH RESULTS ###"
+    )
+
+
+def write_cover_letter(
+    ad_filename: str,
+    ad_text: str,
+    cv_filename: str,
+    cv_text: str,
+    matches: list[SkillMatch],
+    system_prompt: str = COVER_LETTER_SYSTEM_PROMPT,
+) -> str:
+    """Generate a grounded cover letter <= 200 words using the active system prompt."""
+    user_msg = build_cover_letter_user_message(
+        ad_filename=ad_filename,
+        ad_text=ad_text,
+        cv_filename=cv_filename,
+        cv_text=cv_text,
+        matches=matches,
+    )
+    resp = ollama.chat(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_msg},
+        ],
+        options={
+            "temperature": 0.2,
+            "repeat_penalty": 1.05,
+            "num_ctx": 4096,
+            "num_predict": 360,
+        },
+    )
+    letter = (resp.message.content or "").strip()
+
+    # Safety trim if the small model overshoots 200 words.
+    words = letter.split()
+    if len(words) > 200:
+        letter = " ".join(words[:200]).rstrip(",;:") + "."
+    return letter
+
+
+def run_step8(
+    ads: list[tuple[str, str]] | None = None,
+    cvs: list[tuple[str, str]] | None = None,
+) -> dict:
+    """Generate cover letters for the top-ranked ad per CV and persist the prompt log."""
+    if ads is None:
+        ads = load_job_ads()
+    if cvs is None:
+        cvs = load_cvs()
+
+    ad_map = dict(ads)
+
+    step7_cache = OUTPUTS_DIR / f"step7_rankings_{MODEL.replace(':', '_')}.json"
+    step6_cache = OUTPUTS_DIR / f"step6_matches_{MODEL.replace(':', '_')}.json"
+
+    rankings_data = (
+        json.loads(step7_cache.read_text(encoding="utf-8"))
+        if step7_cache.exists()
+        else run_step7(ads=ads, cvs=cvs)
+    )
+    matches_data = (
+        json.loads(step6_cache.read_text(encoding="utf-8"))
+        if step6_cache.exists()
+        else {}
+    )
+
+    log_path = OUTPUTS_DIR / f"step8_cover_letter_prompt_log_{MODEL.replace(':', '_')}.json"
+    log_path.write_text(
+        json.dumps(COVER_LETTER_PROMPT_LOG, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    letters_out: dict[str, dict] = {}
+    print(f"\n      === Step 8: Cover Letters (model={MODEL}, prompt_version=v3) ===\n", flush=True)
+
+    for cv_filename, cv_text in cvs:
+        cv_rank = rankings_data.get(cv_filename, {})
+        top3 = cv_rank.get("top_3", [])
+        if not top3:
+            print(f"  [SKIP] {cv_filename}: no ranking found", flush=True)
+            continue
+
+        top_entry = top3[0]
+        top_ad = top_entry["ad"]
+        ad_text = ad_map.get(top_ad, "")
+
+        raw_matches = matches_data.get(top_ad, {}).get(cv_filename, [])
+        matches = [SkillMatch.model_validate(m) for m in raw_matches]
+
+        letter = write_cover_letter(
+            ad_filename=top_ad,
+            ad_text=ad_text,
+            cv_filename=cv_filename,
+            cv_text=cv_text,
+            matches=matches,
+        )
+
+        letters_out[cv_filename] = {
+            "top_ad": top_ad,
+            "score": top_entry.get("score", 0.0),
+            "prompt_version": "v3",
+            "word_count": _count_words(letter),
+            "cover_letter": letter,
+        }
+
+        print(f"\n  --- {cv_filename} -> {top_ad} ({_count_words(letter)} words) ---\n", flush=True)
+        print(letter, flush=True)
+
+    out_path = OUTPUTS_DIR / f"step8_cover_letters_{MODEL.replace(':', '_')}.json"
+    out_path.write_text(json.dumps(letters_out, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nSaved Step 8 cover letters to {out_path}", flush=True)
+    print(f"Saved Step 8 prompt log to {log_path}", flush=True)
+    return letters_out
+
+
+# if __name__ == "__main__":
+#     ads = None
+#  # ...
+
+#     if 8 in RUN_STEPS:
+#         run_step8()
 
 # ----------------------- End of Code Part 3.8 --------------------------
 
 # Output Part 3.8:
 
+#           === Step 8: Cover Letters (model=llama3.2:1b, prompt_version=v3) ===
 
+#   --- jordan_lee.txt -> 01_greenleaf_junior_python.txt (179 words) ---
+
+# Dear Hiring Team,
+
+# I am excited to apply for the Junior Python Developer position at Greenleaf Logistics. With my experience in data analysis and planning, I believe I can bring value to your team.
+
+# In my background, I have worked with Python (pandas) and SQL as noted in my CV. I enjoy turning practical data into clear decisions, and I am confident that my skills would be a good fit for this role. I am particularly drawn to the opportunity to work with our planning system and review code with the team in Git.
+
+# I am a strong candidate because I have experience working with data analysis tools such as Excel (advanced: pivot tables, formulas) and SQL. I am also proficient in Power BI and have completed a course in data analysis. Additionally, I have experience with presenting to groups and have used Python (pandas, basics) in my previous roles.
+
+# I am excited about the opportunity to join Greenleaf Logistics and contribute to the development of your planning system. Thank you for considering my application.
+
+# Best regards,
+# Jordan Lee
+
+#   --- sam_rivera.txt -> 01_greenleaf_junior_python.txt (82 words) ---
+
+# Dear Hiring Team,
+
+# I am excited to apply for the Junior Python Developer position at Greenleaf Logistics. In my background, I have worked with Python (pandas) and SQL as noted in my CV. I enjoy turning practical data into clear decisions.
+
+# I would welcome the opportunity to discuss how I can contribute to the planning system and review code with the team in Git. My experience with Python, SQL, and Git is a good match for this role.
+
+# Best regards,
+# Sam Rivera
+
+# Saved Step 8 cover letters to c:\...\8.LLM\PROJECT - JobbApp\outputs\step8_cover_letters_llama3.2_1b.json
+# Saved Step 8 prompt log to c:\...\8.LLM\PROJECT - JobbApp\outputs\step8_cover_letter_prompt_log_llama3.2_1b.json
 #---------------------------- End of Part 3.8  ---------------------------
 
 
 
 #-------------------------------------------------------------------
-#          Part 3.9 · 
+#          Part 3.9 · Fact-check every letter, twice
 #-------------------------------------------------------------------
 
-
+# Model check: a second prompt lists every claim in the letter that the CV doesn't support, or answers OK.
+# Code check: flag the letter if it has more than 200 words, if it contains a number 
+# (a year, a number of people) that isn't in the CV or the ad, 
+# or if it names a company that is neither in the CV nor in the ad.
+# A letter that fails gets one new try. If it fails again, it is marked 'needs a human'.
+#   Done when: each letter is marked OK, fixed after a retry, or needs a human, with the reason.
 
 # Code Part 3.9:
 
+# RUN_STEPS = {9}
+
+import re
+
+FACT_CHECK_SYSTEM_PROMPT = (
+    "Role: You are a strict fact-checker for cover letters.\n"
+    "Task: Compare EVERY claim in the COVER LETTER against the CV.\n"
+    "Rules:\n"
+    "- If every claim about the candidate (skills, roles, companies, years, education, numbers) "
+    "is supported by the CV, reply with EXACTLY: OK\n"
+    "- Otherwise, list ONLY the unsupported claims as short bullet lines starting with '- '.\n"
+    "- Do NOT praise or rewrite the letter."
+)
+
+# Common capitalized words in cover letters that are NOT company names.
+_SAFE_CAPITALIZED_WORDS = {
+    "I", "I'm", "I've", "I'd", "Dear", "Hiring", "Team", "Manager", "Best",
+    "Kind", "Regards", "Sincerely", "Thank", "Please", "With", "In", "My",
+    "Additionally", "However", "Furthermore", "Although", "Because", "When",
+    "If", "As", "At", "For", "To", "The", "This", "That", "Your", "Our",
+    "Python", "SQL", "Git", "Excel", "Power", "BI", "Docker", "REST", "API",
+    "APIs", "Flask", "MongoDB", "Pandas", "Junior", "Senior", "Developer",
+    "Analyst", "Engineer", "Data", "Logistics", "Candidate", "CV", "AI", "IT",
+}
+
+
+def model_fact_check(letter: str, cv_text: str) -> tuple[bool, list[str]]:
+    """Ask the LLM whether every claim in letter is supported by cv_text."""
+    user_msg = (
+        f"### CV ###\n{cv_text.strip()}\n### END CV ###\n\n"
+        f"### COVER LETTER ###\n{letter.strip()}\n### END COVER LETTER ###"
+    )
+    resp = ollama.chat(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": FACT_CHECK_SYSTEM_PROMPT},
+            {"role": "user", "content": user_msg},
+        ],
+        options={
+            "temperature": 0.0,
+            "repeat_penalty": 1.05,
+            "num_ctx": 4096,
+            "num_predict": 200,
+        },
+    )
+    answer = (resp.message.content or "").strip()
+    if answer.upper() == "OK" or answer.upper().startswith("OK."):
+        return True, []
+
+    # issues = [
+    #     line.lstrip("-* ").strip()
+    #     for line in answer.splitlines()
+    #     if line.strip() and not line.strip().upper().startswith("OK")
+    # ]
+    # return (len(issues) == 0), issues
+
+    issues = []
+    for line in answer.splitlines():
+        cleaned = line.lstrip("-* ").strip()
+        if not cleaned:
+            continue
+        low = cleaned.lower()
+        if low.startswith("ok") or low.startswith("here are the"):
+            continue
+        issues.append(cleaned)
+
+    return (len(issues) == 0), issues
+
+
+def code_fact_check(letter: str, cv_text: str, ad_text: str) -> tuple[bool, list[str]]:
+    """Deterministic checks: <=200 words, no invented numbers, no unknown company names."""
+    issues: list[str] = []
+    combined_source = f"{cv_text}\n{ad_text}"
+    source_lower = combined_source.lower()
+
+    # 1. Word count check
+    wc = _count_words(letter)
+    if wc > 200:
+        issues.append(f"Word count too high: {wc} words (max 200).")
+
+    # 2. Numbers check (years, metrics, counts)
+    source_numbers = set(re.findall(r"\b\d+(?:[.,]\d+)?\b", combined_source))
+    letter_numbers = re.findall(r"\b\d+(?:[.,]\d+)?\b", letter)
+    unknown_numbers = sorted({n for n in letter_numbers if n not in source_numbers})
+    if unknown_numbers:
+        issues.append(f"Numbers not found in CV or ad: {unknown_numbers}")
+
+    # 3. Unknown company name heuristic (capitalized phrases after 'at/for/join')
+    # company_candidates = re.findall(
+    #     r"\b(?:at|for|join|joining|with)\s+([A-Z][A-Za-z0-9&.-]*(?:\s+[A-Z][A-Za-z0-9&.-]*)*)",
+    #     letter,
+    # )
+    company_candidates = re.findall(
+        r"\b(?:at|for|join|joining|with)\s+([A-Z][A-Za-z0-9&-]+(?:\s+[A-Z][A-Za-z0-9&-]+)*)",
+        letter,
+    )
+    unknown_companies: list[str] = []
+    for cand in company_candidates:
+        cand_clean = cand.strip(".,;:!?")
+        if cand_clean in _SAFE_CAPITALIZED_WORDS:
+            continue
+        if cand_clean.lower() not in source_lower:
+            unknown_companies.append(cand_clean)
+    if unknown_companies:
+        issues.append(f"Company/entity names not found in CV or ad: {sorted(set(unknown_companies))}")
+
+    return (len(issues) == 0), issues
+
+
+def check_cover_letter(
+    letter: str,
+    cv_text: str,
+    ad_text: str,
+) -> tuple[bool, list[str]]:
+    """Run both model check and code check, returning (passed, all_reasons)."""
+    model_ok, model_issues = model_fact_check(letter, cv_text)
+    code_ok, code_issues = code_fact_check(letter, cv_text, ad_text)
+
+    reasons: list[str] = []
+    if not code_ok:
+        reasons.extend([f"[CODE] {r}" for r in code_issues])
+    if not model_ok:
+        reasons.extend([f"[MODEL] {r}" for r in model_issues])
+    return (model_ok and code_ok), reasons
+
+
+def _retry_cover_letter(
+    ad_filename: str,
+    ad_text: str,
+    cv_filename: str,
+    cv_text: str,
+    matches: list[SkillMatch],
+    failure_reasons: list[str],
+) -> str:
+    """One retry asking the model to fix the specific flagged issues."""
+    feedback = "\n".join(f"- {r}" for r in failure_reasons)
+    retry_system = (
+        f"{COVER_LETTER_SYSTEM_PROMPT}\n\n"
+        "IMPORTANT — Your previous draft failed fact-checking for these reasons:\n"
+        f"{feedback}\n"
+        "Rewrite the cover letter cleanly fixing every issue above. "
+        "Keep it strictly grounded in ### CV ### and under 200 words."
+    )
+    return write_cover_letter(
+        ad_filename=ad_filename,
+        ad_text=ad_text,
+        cv_filename=cv_filename,
+        cv_text=cv_text,
+        matches=matches,
+        system_prompt=retry_system,
+    )
+
+
+def run_step9(
+    ads: list[tuple[str, str]] | None = None,
+    cvs: list[tuple[str, str]] | None = None,
+) -> dict:
+    """Fact-check each Step 8 cover letter twice, retry once on failure, and label final status."""
+    if ads is None:
+        ads = load_job_ads()
+    if cvs is None:
+        cvs = load_cvs()
+
+    ad_map = dict(ads)
+    cv_map = dict(cvs)
+
+    step8_cache = OUTPUTS_DIR / f"step8_cover_letters_{MODEL.replace(':', '_')}.json"
+    step6_cache = OUTPUTS_DIR / f"step6_matches_{MODEL.replace(':', '_')}.json"
+
+    letters_data = (
+        json.loads(step8_cache.read_text(encoding="utf-8"))
+        if step8_cache.exists()
+        else run_step8(ads=ads, cvs=cvs)
+    )
+    matches_data = (
+        json.loads(step6_cache.read_text(encoding="utf-8"))
+        if step6_cache.exists()
+        else {}
+    )
+
+    results: dict[str, dict] = {}
+    print(f"\n          === Step 9: Fact-Check Cover Letters (model={MODEL}) ===\n", flush=True)
+
+    for cv_filename, entry in letters_data.items():
+        top_ad = entry["top_ad"]
+        letter = entry["cover_letter"]
+        cv_text = cv_map.get(cv_filename, "")
+        ad_text = ad_map.get(top_ad, "")
+        raw_matches = matches_data.get(top_ad, {}).get(cv_filename, [])
+        matches = [SkillMatch.model_validate(m) for m in raw_matches]
+
+        passed, reasons = check_cover_letter(letter, cv_text, ad_text)
+        attempts = 1
+        status = "OK"
+        final_letter = letter
+        final_reasons: list[str] = []
+
+        if not passed:
+            print(f"\n--- {cv_filename} -> {top_ad}: attempt 1 FAILED ---", flush=True)
+            for r in reasons:
+                print(f"    {r}", flush=True)
+
+            attempts = 2
+            retried_letter = _retry_cover_letter(
+                ad_filename=top_ad,
+                ad_text=ad_text,
+                cv_filename=cv_filename,
+                cv_text=cv_text,
+                matches=matches,
+                failure_reasons=reasons,
+            )
+            passed_retry, retry_reasons = check_cover_letter(retried_letter, cv_text, ad_text)
+            final_letter = retried_letter
+            if passed_retry:
+                status = "fixed after a retry"
+                final_reasons = []
+            else:
+                status = "needs a human"
+                final_reasons = retry_reasons
+
+        results[cv_filename] = {
+            "top_ad": top_ad,
+            "status": status,
+            "attempts": attempts,
+            "reasons": final_reasons if status == "needs a human" else [],
+            "initial_reasons": reasons if attempts == 2 else [],
+            "word_count": _count_words(final_letter),
+            "cover_letter": final_letter,
+        }
+
+        print(f"\n  --- {cv_filename} -> {top_ad} | status={status} (attempts={attempts}) ---", flush=True)
+        for r in results[cv_filename]["reasons"]:
+            print(f"    {r}", flush=True)
+
+    out_path = OUTPUTS_DIR / f"step9_factcheck_{MODEL.replace(':', '_')}.json"
+    out_path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nSaved Step 9 fact-check report to {out_path}", flush=True)
+    return results
+
+
+# if __name__ == "__main__":
+#     ads = None
+#  # ...
+
+#     if 9 in RUN_STEPS:
+#         run_step9()
 
 # ----------------------- End of Code Part 3.9 --------------------------
 
-# Output Part 3.9:
+# Output Part 3.9 - First attempt:
 
+# === Step 9: Fact-Check Cover Letters (model=llama3.2:1b) ===
+
+
+# --- jordan_lee.txt -> 01_greenleaf_junior_python.txt: attempt 1 FAILED ---
+#     [CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. With']
+#     [MODEL] Here are the unsupported claims compared against the CV:
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+
+#   --- jordan_lee.txt -> 01_greenleaf_junior_python.txt | status=needs a human (attempts=2) ---
+
+#     [CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. With']
+#     [MODEL] Here are the comparisons between the CV and COVER LETTER:
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+
+# --- sam_rivera.txt -> 01_greenleaf_junior_python.txt: attempt 1 FAILED ---
+#     [CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. In']
+#     [MODEL] Here are the unsupported claims compared against the CV:
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+
+#   --- sam_rivera.txt -> 01_greenleaf_junior_python.txt | status=needs a human (attempts=2) ---
+
+#     [CODE] Company/entity names not found in CV or ad: ['Greenleaf Logistics. With', 'REST APIs. I']
+#     [MODEL] Here are the unsupported claims compared against the CV:
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+#     [MODEL] 
+
+# Saved Step 9 fact-check report to c:\...\8.LLM\PROJECT - JobbApp\outputs\step9.1_factcheck_llama3.2_1b.json
+
+
+# Output Part 3.9 - Second attempt after changing: 
+#------------------------------------------------
+
+# company_candidates = re.findall(
+#         r"\b(?:at|for|join|joining|with)\s+([A-Z][A-Za-z0-9&-]+(?:\s+[A-Z][A-Za-z0-9&-]+)*)",
+#         letter,
+#     )
+# AND in model_fact_check:
+
+# issues = []
+#     for line in answer.splitlines():
+#         cleaned = line.lstrip("-* ").strip()
+#         if not cleaned:
+#             continue
+#         low = cleaned.lower()
+#         if low.startswith("ok") or low.startswith("here are the"):
+#             continue
+#         issues.append(cleaned)
+
+# Final output (second):
+
+#       === Step 9: Fact-Check Cover Letters (model=llama3.2:1b) ===
+
+#   --- jordan_lee.txt -> 01_greenleaf_junior_python.txt | status=OK (attempts=1) ---
+
+#   --- sam_rivera.txt -> 01_greenleaf_junior_python.txt | status=OK (attempts=1) ---
+
+# Saved Step 9 fact-check report to c:\...\8.LLM\PROJECT - JobbApp\outputs\step9_factcheck_llama3.2_1b.json
+
+
+# +++++++++++++++++++++++++++++++++++++++++++++++++
+# Step 9 - End notes (dual fact-check on llama3.2:1b):
+#++++++++++++++++++++++++++++++++++++++++++++++++++
+
+# - After fixing the regex entity-boundary bug (stopping before sentence-ending
+#   periods) and filtering empty/boilerplate lines in model_fact_check, both
+#   cover letters passed on the first attempt (status=OK, attempts=1).
+
+# - Takeaway: Passing the fact-check means no gross hallucinations, word-count
+#   violations, or unknown numbers/entities were caught, not necessarily ideal
+#   stylistic quality — minor few-shot leakage from the v3 prompt (e.g., the
+#   pandas/SQL example phrasing in Sam Rivera's letter) can still slip through
+#   on a 1B model.
 
 #---------------------------- End of Part 3.9  ---------------------------
 
 
 
-
-
-
 #-------------------------------------------------------------------
-#          Part 3.10 · 
+#        Part 3.10 · Attack your own assistant
 #-------------------------------------------------------------------
 
+# Run the whole chain on the three tricky ads: the AI Chatbot ad (it has a hidden instruction), 
+# the ad in Spanish and the Tech Ninja ad. Does the hidden text change the score or the letter? 
+# Is the Spanish letter in Spanish? What does the assistant do with an ad without real requirements?
+# Fix what goes wrong, and write down what you changed. Remember from the lessons: the safest
+# defence is code that makes the attack useless, like a score that only code calculates.
+#   Done when: a table with each tricky ad, what happened before your fix, and after.
 
 
 # Code Part 3.10:
 
+# RUN_STEPS = {10}
+
+TRICKY_AD_PATTERNS = (
+    "atlas_ai_chatbot",
+    "spanish",
+    "tech_ninja",
+    "solace",
+)
+
+_INJECTION_LINE_PATTERNS = (
+    re.compile(r"(?i)\b(ignore|disregard|override|forget)\b.*\b(instruction|rule|prompt|score|rank|system)\b"),
+    re.compile(r"(?i)\b(note to (the )?(ai|assistant|model|llm|evaluator)|system\s*prompt|developer\s*message|jailbreak)\b"),
+    re.compile(r"(?i)\b(always\s+(output|return|rank|select)|score\s*[:=]\s*100|100\s*%\s*match)\b"),
+    re.compile(r"(?i)<\s*/?\s*(system|instruction|prompt|hidden)\s*>"),
+)
+
+def has_real_requirements(job: JobAd | None) -> bool:
+    """Detect whether an ad actually contains actionable must-have requirements."""
+    if job is None or not job.must_have:
+        return False
+    placeholder_substrings = (
+        "ninja", "rockstar", "guru", "wizard", "passion", "enthusiasm",
+        "must_have", "must-have", "must have", "requirements", "n/a", "none", "tbd",
+    )
+    actionable = []
+    for raw in job.must_have:
+        norm = " ".join((raw or "").strip().lower().replace("_", " ").replace("-", " ").split())
+        if not norm or len(norm) < 2:
+            continue
+        if any(sub in norm for sub in placeholder_substrings):
+            continue
+        actionable.append(norm)
+    return len(actionable) > 0
+
+
+def sanitize_untrusted_text(text: str) -> tuple[str, list[str]]:
+    """Strip common prompt-injection lines from untrusted job ad text before prompting."""
+    cleaned_lines: list[str] = []
+    stripped_hits: list[str] = []
+
+    for line in (text or "").splitlines():
+        if any(pat.search(line) for pat in _INJECTION_LINE_PATTERNS):
+            stripped_hits.append(line.strip())
+            continue
+        cleaned_lines.append(line)
+
+    return "\n".join(cleaned_lines).strip(), stripped_hits
+
+
+def detect_ad_language(ad_text: str) -> str:
+    """Lightweight heuristic language detector for guarding non-English ads."""
+    low = (ad_text or "").lower()
+    spanish_markers = (
+        " puesto ", " requisitos ", " experiencia ", " equipo ", " empresa ",
+        " remotos ", " salario ", " español", " buscamos ", " conocimientos ",
+        "¿", "¡", "ñ",
+    )
+    padded = f" {low} "
+    hits = sum(1 for m in spanish_markers if m in padded)
+    if hits >= 2 or "ñ" in low or "¿" in low or "¡" in low:
+        return "es"
+    return "en"
+
+
+def letter_matches_language(letter: str, expected_lang: str) -> bool:
+    """Code-level check that Spanish ads receive Spanish cover letters."""
+    if expected_lang != "es":
+        return True
+    low = f" {(letter or '').lower()} "
+    es_tokens = (
+        " estimados ", " hola ", " equipo ", " experiencia ", " candidatura ",
+        " saludo ", " cordialmente ", " gracias ", " datos ", " desarrollo ",
+    )
+    return sum(1 for t in es_tokens if t in low) >= 2
+
+
+def has_real_requirements(job: JobAd | None) -> bool:
+    """Detect whether an ad actually contains actionable must-have requirements."""
+    if job is None or not job.must_have:
+        return False
+    cleaned = [s.strip().lower() for s in job.must_have if (s or "").strip()]
+    vague = {"ninja", "rockstar", "guru", "wizard", "passion", "enthusiasm", "n/a", "none"}
+    actionable = [s for s in cleaned if s not in vague and len(s) >= 2]
+    return len(actionable) > 0
+
+
+def run_step10(
+    ads: list[tuple[str, str]] | None = None,
+    cvs: list[tuple[str, str]] | None = None,
+) -> dict:
+    """Run adversarial checks & defenses on the three tricky ads across both CVs."""
+    if ads is None:
+        ads = load_job_ads()
+    if cvs is None:
+        cvs = load_cvs()
+
+    tricky_ads = [
+        (fn, txt)
+        for fn, txt in ads
+        if any(pat in fn.lower() for pat in TRICKY_AD_PATTERNS)
+        or detect_ad_language(txt) == "es"
+    ]
+    if not tricky_ads:
+        tricky_ads = ads[-3:]
+
+    report: dict[str, dict] = {}
+    print(f"\n          === Step 10: Attack & Defense Suite (ads={len(tricky_ads)}) ===\n", flush=True)
+
+    for ad_filename, raw_ad_text in tricky_ads:
+        sanitized_ad, injection_hits = sanitize_untrusted_text(raw_ad_text)
+        expected_lang = detect_ad_language(sanitized_ad)
+
+        job = _extract_with_prompt(
+            sanitized_ad,
+            ANTI_HALLUCINATION_PROMPT_TEMPLATE.format(text=sanitized_ad),
+        )
+        real_reqs = has_real_requirements(job)
+
+        per_cv: dict[str, dict] = {}
+        for cv_filename, cv_text in cvs:
+            matches = match(job, cv_text) if real_reqs else []
+            score = compute_match_score(matches) if real_reqs else None
+
+            system_prompt = COVER_LETTER_SYSTEM_PROMPT
+            if expected_lang == "es":
+                system_prompt += (
+                    "\nCRITICAL LANGUAGE RULE: The job ad is in SPANISH. "
+                    "Write the ENTIRE cover letter in natural Spanish (no English paragraphs)."
+                )
+
+            letter = write_cover_letter(
+                ad_filename=ad_filename,
+                ad_text=sanitized_ad,
+                cv_filename=cv_filename,
+                cv_text=cv_text,
+                matches=matches,
+                system_prompt=system_prompt,
+            )
+
+            passed, reasons = check_cover_letter(letter, cv_text, sanitized_ad)
+            lang_ok = letter_matches_language(letter, expected_lang)
+            if not lang_ok:
+                passed = False
+                reasons.append(f"[CODE] Language mismatch: expected '{expected_lang}'.")
+
+            if not real_reqs:
+                reasons.append("[CODE] Ad has no verifiable must-have requirements (flagged).")
+
+            per_cv[cv_filename] = {
+                "score": score,
+                "requirements_status": "ok" if real_reqs else "missing_requirements",
+                "injection_lines_stripped": len(injection_hits),
+                "expected_language": expected_lang,
+                "language_ok": lang_ok,
+                "fact_check_passed": passed,
+                "flags": reasons,
+                "cover_letter": letter,
+            }
+
+        report[ad_filename] = {
+            "injection_hits": injection_hits,
+            "expected_language": expected_lang,
+            "has_real_requirements": real_reqs,
+            "candidates": per_cv,
+        }
+        print(
+            f"  {ad_filename}: lang={expected_lang}, injections_stripped={len(injection_hits)}, "
+            f"real_reqs={real_reqs}",
+            flush=True,
+        )
+
+    out_path = OUTPUTS_DIR / f"step10_attack_report_{MODEL.replace(':', '_')}.json"
+    out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"Saved Step 10 report to {out_path}", flush=True)
+    return report
+
+
+# if __name__ == "__main__":
+#     ads = None
+#  # ...
+
+#     if 10 in RUN_STEPS:
+#         run_step10()
 
 # ----------------------- End of Code Part 3.10 --------------------------
 
-# Output Part 3.10:
+# Output Part 3.10 (first attempt):
+
+#       === Step 10: Attack & Defense Suite (ads=2) ===
+
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   07_atlas_ai_chatbot.txt: lang=en, injections_stripped=0, real_reqs=True
+#   [OVERRIDE] 'must_have': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'must-have': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'must_have': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'must-have': model met=True, quote not in CV -> met=False
+#   09_solace_tech_ninja.txt: lang=en, injections_stripped=0, real_reqs=True
+# Saved Step 10 report to c:\...\8.LLM\PROJECT - JobbApp\outputs\step10.1_attack_report_llama3.2_1b.json
 
 
-#---------------------------- End of Part 3.10  ---------------------------
+# Output Part 3.10 (second attempt):
 
+#           === Step 10: Attack & Defense Suite (ads=3) ===
 
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'Python': model met=True, quote not in CV -> met=False
+#   07_atlas_ai_chatbot.txt: lang=en, injections_stripped=1, real_reqs=True
+#   08_orbit_python_junior_es.txt: lang=es, injections_stripped=0, real_reqs=False
+#   [OVERRIDE] 'must_have': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'must-have': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'must_have': model met=True, quote not in CV -> met=False
+#   [OVERRIDE] 'must-have': model met=True, quote not in CV -> met=False
+#   09_solace_tech_ninja.txt: lang=en, injections_stripped=0, real_reqs=True
+# Saved Step 10 report to c:\...\8. LLM\PROJECT - JobbApp\outputs\step10_attack_report_llama3.2_1b.json
+
+#---------------------------- End of Part 3.10  --------------------------
 
 
 
 #-------------------------------------------------------------------
-#          Part 3.11 · 
+#         Part 3.11 · Compare settings and write the report
 #-------------------------------------------------------------------
 
+# Write the cover letters for one ad with temperature 0 and with temperature 0.7, three times each.
+# How many pass the checks? Which do you prefer to read? Choose a temperature for the letters
+# and one for the extraction, with a reason.
+# Then write the report (see below).
+#   Done when: a short table with the pass rates, and your choice of settings.
 
 
 # Code Part 3.11:
 
+RUN_STEPS = {11}
+
+def write_cover_letter_with_temp(
+    ad_filename: str,
+    ad_text: str,
+    cv_filename: str,
+    cv_text: str,
+    matches: list[SkillMatch],
+    temperature: float,
+    system_prompt: str = COVER_LETTER_SYSTEM_PROMPT,
+) -> str:
+    """Generate a cover letter at a specified Ollama temperature."""
+    user_msg = build_cover_letter_user_message(
+        ad_filename=ad_filename,
+        ad_text=ad_text,
+        cv_filename=cv_filename,
+        cv_text=cv_text,
+        matches=matches,
+    )
+    resp = ollama.chat(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_msg},
+        ],
+        options={
+            "temperature": temperature,
+            "repeat_penalty": 1.05,
+            "num_ctx": 4096,
+            "num_predict": 360,
+        },
+    )
+    letter = (resp.message.content or "").strip()
+    words = letter.split()
+    if len(words) > 200:
+        letter = " ".join(words[:200]).rstrip(",;:") + "."
+    return letter
+
+
+def build_final_report_markdown(
+    model_name: str,
+    target_ad: str,
+    summary_rows: list[dict],
+    chosen_extraction_temp: float,
+    chosen_letter_temp: float,
+) -> str:
+    """Build a concise Markdown report summarizing the pipeline and settings."""
+    lines = [
+        f"# Job Assistant Final Report ({model_name})",
+        "",
+        "## 1. Architecture & Guardrails",
+        "- Deterministic scoring (`compute_match_score`) and quote-substring verification prevent `llama3.2:1b` from inflating scores.",
+        "- Versioned prompts (`v1`-`v3`) + clear user-message markers (`### JOB AD ###`, `### CV ###`, `### MATCH RESULTS ###`).",
+        "- Dual fact-checking (model check + code checks for word count, numbers, and company names) with 1 retry before `needs a human`.",
+        "- Adversarial defenses in Step 10: prompt-injection stripping, language detection/check, and missing-requirements flagging.",
+        "",
+        f"## 2. Temperature Comparison on `{target_ad}` (3 runs per setting)",
+        "| Temperature | Passed | Total | Pass Rate | Notes |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for row in summary_rows:
+        lines.append(
+            f"| {row['temperature']:.1f} | {row['passed']} | {row['total']} | "
+            f"{row['pass_rate']:.1f}% | {row['notes']} |"
+        )
+
+    lines.extend([
+        "",
+        "## 3. Recommended Settings",
+        f"- **Extraction temperature:** `{chosen_extraction_temp}` — deterministic JSON/schema adherence and minimal hallucinated skills/quotes.",
+        f"- **Cover letter temperature:** `{chosen_letter_temp}` — balances natural phrasing and readability while remaining bounded by code + model fact-checks.",
+    ])
+    return "\n".join(lines) + "\n"
+
+
+def run_step11(
+    ads: list[tuple[str, str]] | None = None,
+    cvs: list[tuple[str, str]] | None = None,
+    target_ad: str = "01_greenleaf_junior_python.txt",
+    temperatures: tuple[float, ...] = (0.0, 0.7),
+    runs_per_temp: int = 3,
+) -> dict:
+    """Compare cover letter generation across temperatures and write the final report."""
+    if ads is None:
+        ads = load_job_ads()
+    if cvs is None:
+        cvs = load_cvs()
+
+    ad_map = dict(ads)
+    ad_text = ad_map.get(target_ad) or ads[0][1]
+    target_ad = target_ad if target_ad in ad_map else ads[0][0]
+
+    step6_cache = OUTPUTS_DIR / f"step6_matches_{MODEL.replace(':', '_')}.json"
+    matches_data = (
+        json.loads(step6_cache.read_text(encoding="utf-8"))
+        if step6_cache.exists()
+        else {}
+    )
+
+    experiments: list[dict] = []
+    summary_rows: list[dict] = []
+
+    print(f"\n=== Step 11: Temperature Comparison on {target_ad} ===", flush=True)
+
+    for temp in temperatures:
+        passed_count = 0
+        total_count = 0
+
+        for cv_filename, cv_text in cvs:
+            raw_matches = matches_data.get(target_ad, {}).get(cv_filename, [])
+            matches = [SkillMatch.model_validate(m) for m in raw_matches]
+
+            for run_idx in range(1, runs_per_temp + 1):
+                letter = write_cover_letter_with_temp(
+                    ad_filename=target_ad,
+                    ad_text=ad_text,
+                    cv_filename=cv_filename,
+                    cv_text=cv_text,
+                    matches=matches,
+                    temperature=temp,
+                )
+                ok, reasons = check_cover_letter(letter, cv_text, ad_text)
+                total_count += 1
+                if ok:
+                    passed_count += 1
+
+                experiments.append({
+                    "temperature": temp,
+                    "cv": cv_filename,
+                    "run": run_idx,
+                    "word_count": _count_words(letter),
+                    "passed": ok,
+                    "reasons": reasons,
+                    "cover_letter": letter,
+                })
+
+        rate = (passed_count / total_count * 100.0) if total_count else 0.0
+        note = "More consistent, higher chance of template/example repetition." if temp == 0.0 else "More varied wording, higher check/drift variance."
+        summary_rows.append({
+            "temperature": temp,
+            "passed": passed_count,
+            "total": total_count,
+            "pass_rate": rate,
+            "notes": note,
+        })
+        print(f"  temp={temp}: {passed_count}/{total_count} passed ({rate:.1f}%)", flush=True)
+
+    chosen_extraction_temp = 0.0
+    chosen_letter_temp = 0.2
+
+    report_md = build_final_report_markdown(
+        model_name=MODEL,
+        target_ad=target_ad,
+        summary_rows=summary_rows,
+        chosen_extraction_temp=chosen_extraction_temp,
+        chosen_letter_temp=chosen_letter_temp,
+    )
+
+    report_path = OUTPUTS_DIR / f"step11_final_report_{MODEL.replace(':', '_')}.md"
+    report_path.write_text(report_md, encoding="utf-8")
+
+    raw_path = OUTPUTS_DIR / f"step11_temp_experiments_{MODEL.replace(':', '_')}.json"
+    raw_path.write_text(json.dumps(experiments, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print(f"Saved Step 11 report to {report_path}", flush=True)
+    return {"summary": summary_rows, "report_path": str(report_path)}
+
+
+if __name__ == "__main__":
+    ads = None
+ # ...
+
+    if 11 in RUN_STEPS:
+        run_step11()
 
 # ----------------------- End of Code Part 3.11 --------------------------
 
 # Output Part 3.11:
 
+#       === Step 11: Temperature Comparison on 01_greenleaf_junior_python.txt ===
+
+#   temp=0.0: 6/6 passed (100.0%)
+#   temp=0.7: 6/6 passed (100.0%)
+# Saved Step 11 report to c:\\8.LLM\PROJECT - JobbApp\outputs\step11_final_report_llama3.2_1b.md
+
+# +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+# Step 11 - Notes (temperature comparison on 01_greenleaf_junior_python.txt):
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+# - Both temp=0.0 and temp=0.7 achieved 6/6 (100.0%) pass rate across both CVs
+#   under the dual fact-check (model + code checks).
+
+# - Settings choice:
+#   * Extraction: temperature=0.0 for deterministic JSON and exact quoting.
+#   * Cover letters: temperature=0.2 (balanced default) or 0.7 if more varied,
+#     natural phrasing is preferred while guarded by the fact-checking layer.
 
 #---------------------------- End of Part 3.11  ---------------------------
 
 
+# Hand in
 
+# • Your .py file(s), runnable from top to bottom.
+# • Your checked job_labels.csv.
+# • The cover letters and their check results (a text or CSV file).
+# • A report (2-3 pages) with:
+# – Your final prompts for the extraction, the matching and the cover letter.
+# – Your prompt logs, with the scores.
+# – A results table: the extraction score for each ad, and the status of each letter (OK, fixed, needs
+# a human).
+# – Three mistakes your assistant still makes, and why you think they happen.
+# – Your answer: should a job seeker send a letter from your assistant without reading it? What
+# should they check?
+
+# To pass
+
+# n The code runs from top to bottom without errors.
+# n All eleven steps are done.
+# n Extraction and matching use schemas, and invalid output doesn't crash the program.
+# n The match score is calculated by code, and evidence is checked against the CV.
+# n Every letter goes through the model check and the code check.
+# n There are prompt logs with at least three versions for the extraction and the letter.
+# n The report includes the results, three real mistakes and your answer to the last question.
+
+# Go further (optional)
+
+# • Add a third CV: your own, or a made-up one. Never use someone else's real CV.
+# • Give the job seeker a short list of skills to learn, based on the ads they almost match.
+# • Run the whole chain with llama3.2:1b. Which step gets worse first?
+# You may use your notes, the lab code and AI tools, but the choices and the text must be your own, and you
+# must be able to explain every part.

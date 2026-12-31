@@ -1,0 +1,82 @@
+{
+  "jordan_lee.txt": [
+    {
+      "skill": "Python",
+      "missing_count": 3,
+      "ads": [
+        "01_greenleaf_junior_python.txt",
+        "04_bluepeak_ml_engineer.txt",
+        "07_atlas_ai_chatbot.txt"
+      ]
+    },
+    {
+      "skill": "SQL",
+      "missing_count": 2,
+      "ads": [
+        "01_greenleaf_junior_python.txt",
+        "10_riverbank_bi_developer.txt"
+      ]
+    },
+    {
+      "skill": "pandas",
+      "missing_count": 1,
+      "ads": [
+        "04_bluepeak_ml_engineer.txt"
+      ]
+    },
+    {
+      "skill": "scikit-learn",
+      "missing_count": 1,
+      "ads": [
+        "04_bluepeak_ml_engineer.txt"
+      ]
+    },
+    {
+      "skill": "model deployment",
+      "missing_count": 1,
+      "ads": [
+        "04_bluepeak_ml_engineer.txt"
+      ]
+    }
+  ],
+  "sam_rivera.txt": [
+    {
+      "skill": "Python",
+      "missing_count": 3,
+      "ads": [
+        "01_greenleaf_junior_python.txt",
+        "04_bluepeak_ml_engineer.txt",
+        "07_atlas_ai_chatbot.txt"
+      ]
+    },
+    {
+      "skill": "SQL",
+      "missing_count": 2,
+      "ads": [
+        "01_greenleaf_junior_python.txt",
+        "10_riverbank_bi_developer.txt"
+      ]
+    },
+    {
+      "skill": "pandas",
+      "missing_count": 1,
+      "ads": [
+        "04_bluepeak_ml_engineer.txt"
+      ]
+    },
+    {
+      "skill": "scikit-learn",
+      "missing_count": 1,
+      "ads": [
+        "04_bluepeak_ml_engineer.txt"
+      ]
+    },
+    {
+      "skill": "model deployment",
+      "missing_count": 1,
+      "ads": [
+        "04_bluepeak_ml_engineer.txt"
+      ]
+    }
+  ]
+}
